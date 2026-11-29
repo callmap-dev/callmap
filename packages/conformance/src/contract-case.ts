@@ -3,6 +3,8 @@ import type { UnpackedReviewInput } from '@callmap/review-input';
 export const REPO = '<repo>';
 export const PAGE = '<page>';
 export const COMMAND = '<command>';
+export const OWN_FLAGS = '<own flags>';
+export const PAGE_FROM_THE_CURRENT_FOLDER = '<page from the current folder>';
 
 export interface ContractCase {
   readonly rule: string;

@@ -18,11 +18,15 @@ A contract case checks one rule of the command contract. Each case is TypeScript
 
 A case serves every distribution, so it knows no language. The suite makes a repo from the smallest fixture repo of the language under test, with the same builder as for the fixture repos. Then the case runs its git steps on that repo. The suite runs the review command with the arguments of the case, with `XDG_CACHE_HOME` in a temporary folder. It compares 3 things exactly: the exit code, the text on standard output and the text on standard error. If the case gives a review input, the suite also compares the masked review input. The case gives it as a change of the expected review input of the fixture repo.
 
-The arguments and the expected texts use 3 placeholders:
+The arguments and the expected texts use 5 placeholders:
 
 - `<repo>` is the repo of the case.
-- `<page>` is the path of the reader page. A case gives it to `--out`.
+- `<page>` is the absolute path of the reader page. A case gives it to `--out`.
+- `<page from the current folder>` is the path of the same reader page, relative to the current folder. A case gives it to `--out`.
 - `<command>` is the command name of the distribution, such as `callmap-go`. The suite takes it from the language.
+- `<own flags>` is the text of the flags in the usage line that only the distribution has, such as ` [--tsconfig <file>]` for `callmap-ts`. The suite takes it from the language.
+
+A case with an exit code other than 0 also checks that the review command wrote no page.
 
 The line of a case in the output of the suite is its rule, such as `ok the base: main comes before master`.
 

@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import type { UnpackedReviewInput } from '@callmap/review-input';
 import { canonicalJsonOf } from './canonical-json.ts';
-import { COMMAND, PAGE, REPO } from './contract-case.ts';
+import { COMMAND, OWN_FLAGS, PAGE, PAGE_FROM_THE_CURRENT_FOLDER, REPO } from './contract-case.ts';
 import type { ContractCase } from './contract-case.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
 import { lineDiffOf } from './line-diff.ts';
@@ -12,9 +12,14 @@ import { maskedReviewInputOfPage } from './masked-review-input.ts';
 
 const EXPECTED_FILE = 'expected-review-input.json';
 
-const COMMAND_NAMES: Readonly<Record<string, string>> = {
-  go: 'callmap-go',
-  typescript: 'callmap-ts',
+interface Distribution {
+  readonly command: string;
+  readonly ownFlagsInUsage: string;
+}
+
+const DISTRIBUTIONS: Readonly<Record<string, Distribution>> = {
+  go: { command: 'callmap-go', ownFlagsInUsage: '' },
+  typescript: { command: 'callmap-ts', ownFlagsInUsage: ' [--tsconfig <file>]' },
 };
 
 export interface CaseSettings {
@@ -29,10 +34,10 @@ interface CaseWork {
   readonly cacheHome: string;
 }
 
-const commandNameOf = (language: string): string => {
-  const name = COMMAND_NAMES[language];
-  if (name === undefined) throw new Error(`no distribution reads the language ${language}`);
-  return name;
+const distributionOf = (language: string): Distribution => {
+  const distribution = DISTRIBUTIONS[language];
+  if (distribution === undefined) throw new Error(`no distribution reads the language ${language}`);
+  return distribution;
 };
 
 const entryCountOf = (folder: string): number => readdirSync(folder, { recursive: true }).length;
@@ -49,23 +54,40 @@ const smallestFixtureOf = (fixtures: string, language: string): string => {
 const fixtureReviewInputOf = (fixture: string): UnpackedReviewInput =>
   JSON.parse(readFileSync(join(fixture, EXPECTED_FILE), 'utf8')) as UnpackedReviewInput;
 
-const argumentsOf = (args: readonly string[], work: CaseWork): readonly string[] =>
-  args.map((arg) => (arg === REPO ? work.repo : arg === PAGE ? work.page : arg));
+const PLACEHOLDER_VALUES: Readonly<Record<string, (work: CaseWork) => string>> = {
+  [REPO]: (work) => work.repo,
+  [PAGE]: (work) => work.page,
+  [PAGE_FROM_THE_CURRENT_FOLDER]: (work) => relative(process.cwd(), work.page),
+};
 
-const maskedTextOf = (text: string, work: CaseWork, commandName: string): string =>
-  text.replaceAll(work.page, PAGE).replaceAll(work.repo, REPO).replaceAll(commandName, COMMAND);
+const argumentsOf = (args: readonly string[], work: CaseWork): readonly string[] =>
+  args.map((arg) => PLACEHOLDER_VALUES[arg]?.(work) ?? arg);
+
+const maskedTextOf = (text: string, work: CaseWork, distribution: Distribution): string =>
+  text
+    .replaceAll(work.page, PAGE)
+    .replaceAll(work.repo, REPO)
+    .replaceAll(distribution.command, COMMAND);
+
+const expectedTextOf = (text: string, distribution: Distribution): string =>
+  text.replaceAll(OWN_FLAGS, distribution.ownFlagsInUsage);
 
 const textDifferenceOf = (what: string, expected: string, actual: string): readonly string[] =>
   expected === actual
     ? []
     : [`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`];
 
+const pageDifferenceOf = (contractCase: ContractCase, work: CaseWork): readonly string[] =>
+  contractCase.exitCode !== 0 && existsSync(work.page)
+    ? ['the page: a review that cannot run wrote a page']
+    : [];
+
 const reviewInputDifferenceOf = async (
   contractCase: ContractCase,
   fixture: string,
   work: CaseWork,
 ): Promise<readonly string[]> => {
-  if (contractCase.reviewInput === undefined) return [];
+  if (contractCase.reviewInput === undefined) return pageDifferenceOf(contractCase, work);
   if (!existsSync(work.page)) return ['the review input: the review command wrote no page'];
   const expected = canonicalJsonOf(contractCase.reviewInput(fixtureReviewInputOf(fixture)));
   const actual = canonicalJsonOf(await maskedReviewInputOfPage(readFileSync(work.page, 'utf8')));
@@ -92,18 +114,18 @@ export const contractCaseDifferenceOf = async (
       env: { ...process.env, XDG_CACHE_HOME: work.cacheHome },
     });
     if (finished.error !== undefined) throw finished.error;
-    const commandName = commandNameOf(settings.language);
+    const distribution = distributionOf(settings.language);
     return [
       ...textDifferenceOf('the exit code', String(contractCase.exitCode), String(finished.status)),
       ...textDifferenceOf(
         'standard output',
-        contractCase.stdout,
-        maskedTextOf(finished.stdout, work, commandName),
+        expectedTextOf(contractCase.stdout, distribution),
+        maskedTextOf(finished.stdout, work, distribution),
       ),
       ...textDifferenceOf(
         'standard error',
-        contractCase.stderr,
-        maskedTextOf(finished.stderr, work, commandName),
+        expectedTextOf(contractCase.stderr, distribution),
+        maskedTextOf(finished.stderr, work, distribution),
       ),
       ...(await reviewInputDifferenceOf(contractCase, fixture, work)),
     ];

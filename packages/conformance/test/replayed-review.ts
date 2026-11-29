@@ -3,7 +3,9 @@ import { dataBlockOf, packedReviewInputOf } from '@callmap/review-input';
 import type { UnpackedReviewInput } from '@callmap/review-input';
 
 const [replayedFile = '', ...reviewArgs] = process.argv.slice(2);
-const out = reviewArgs[reviewArgs.indexOf('--out') + 1] ?? '';
+const outIndex = reviewArgs.indexOf('--out');
+if (outIndex === -1) process.exit(1);
+const out = reviewArgs[outIndex + 1] ?? '';
 const reviewInput = await packedReviewInputOf(
   JSON.parse(readFileSync(replayedFile, 'utf8')) as UnpackedReviewInput,
 );

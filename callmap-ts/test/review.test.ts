@@ -36,14 +36,6 @@ const languagesOf = (out: string): readonly string[] => {
 };
 
 describe('callmap-ts review', () => {
-  it('writes the reader page of a TypeScript repo and prints its path', () => {
-    const { finished, out } = runCallmapTs(featureBranchRepo());
-    expect(finished.stderr).toBe('');
-    expect(finished.status).toBe(0);
-    expect(finished.stdout).toBe(`${out}\n`);
-    expect(languagesOf(out)).toEqual(['typescript', 'typescript']);
-  });
-
   it('reads only the TypeScript files of a repo with Go, and prints one line that names callmap-go', () => {
     const { finished, out } = runCallmapTs(goRepo());
     expect(finished.status).toBe(0);
@@ -82,16 +74,6 @@ describe('callmap-ts review', () => {
         (entry) => entry.endsWith('.json'),
       ),
     ).toHaveLength(1);
-  });
-
-  it('names callmap-ts in its usage line and in its messages, and takes --tsconfig', () => {
-    const usage = spawnSync(process.execPath, [CALLMAP_TS, 'help'], { encoding: 'utf8' });
-    expect(usage.status).toBe(1);
-    expect(usage.stderr).toMatch(/^usage: callmap-ts review \[<repo>\] .*\[--tsconfig <file>\]/);
-    const unknown = spawnSync(process.execPath, [CALLMAP_TS, 'review', '--nope'], {
-      encoding: 'utf8',
-    });
-    expect(unknown.stderr).toBe('--nope is not a flag callmap-ts review knows\n');
   });
 });
 

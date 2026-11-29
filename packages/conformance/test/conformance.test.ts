@@ -169,6 +169,15 @@ describe('the conformance suite', () => {
         '+     "baseName": "main",',
       ].join('\n'),
     );
+    expect(finished.stdout).toContain(
+      [
+        'FAIL the error messages: an argument that starts with -- and is no flag',
+        'the exit code: expected "1", got "0"',
+        'standard output: expected "", got "<page>\\n"',
+        'standard error: expected "--nope is not a flag <command> review knows\\n", got ""',
+        'the page: a review that cannot run wrote a page',
+      ].join('\n'),
+    );
     expect(finished.status).toBe(1);
   }, 60_000);
 });

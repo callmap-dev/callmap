@@ -163,12 +163,7 @@ describe('callmap-go review, from a go install of the checkout', () => {
     expect(reviewInputOf(third.out).base[0]?.functions[0]?.name).not.toBe('FromTheCache');
   });
 
-  it('names callmap-go in its usage line and in its messages, and takes no --tsconfig', () => {
-    const usage = spawnSync(callmapGo, ['help'], { encoding: 'utf8' });
-    expect(usage.status).toBe(1);
-    expect(usage.stderr).toBe(
-      'usage: callmap-go review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--no-cache] [--editor vscode|jetbrains] [--tests]\n',
-    );
+  it('takes no --tsconfig', () => {
     const tsconfig = spawnSync(callmapGo, ['review', '--tsconfig', 'tsconfig.json'], {
       encoding: 'utf8',
     });
