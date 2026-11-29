@@ -1,11 +1,10 @@
-import { pageFunctionsOf } from '../functions.ts';
 import type { PagePart } from '../reader-page.ts';
 import type { Choice } from '../view.ts';
 
 const BUSY_DELAY = 150;
 
 const busy: PagePart = (page) => {
-  const functions = pageFunctionsOf(page.data);
+  const { functionOf } = page.data.review;
   const labelOf = (choice: Choice): string => {
     switch (choice.kind) {
       case 'level':
@@ -13,7 +12,7 @@ const busy: PagePart = (page) => {
       case 'folder':
         return `${choice.folder}/`;
       case 'tree':
-        return functions.get(choice.from)?.name ?? choice.from;
+        return functionOf(choice.from)?.name ?? choice.from;
     }
   };
 

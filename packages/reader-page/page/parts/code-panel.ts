@@ -3,7 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { callListsOf } from '../call-lists.ts';
 import { chipOf } from '../chips.ts';
 import { codeEditorOf } from '../code-editor.ts';
-import { functionCodeOf, pageFunctionsOf } from '../functions.ts';
+import { functionCodeOf } from '../functions.ts';
 import type { PageFunction } from '../functions.ts';
 import type { PagePart, ReaderPage } from '../reader-page.ts';
 import { sidePanelOf } from '../side-panel.ts';
@@ -41,7 +41,7 @@ const headOf = (shown: PageFunction): HTMLElement => {
 };
 
 const codePanel: PagePart = (page) => {
-  const functions = pageFunctionsOf(page.data);
+  const { functionOf } = page.data.review;
   const listsOf = callListsOf(page.data);
   const section = document.createElement('section');
   section.setAttribute('aria-label', 'Code');
@@ -82,7 +82,7 @@ const codePanel: PagePart = (page) => {
   };
 
   page.onBoxClick(({ id }) => {
-    const shown = functions.get(id);
+    const shown = functionOf(id);
     if (shown !== undefined) void show(shown);
   });
 };

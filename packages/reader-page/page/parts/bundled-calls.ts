@@ -1,8 +1,8 @@
-import { byText } from '@callmap/review';
+import { byText } from '../order.ts';
 import type { FunctionMark } from '@callmap/review';
 import { chipOf } from '../chips.ts';
 import type { ChipMark } from '../chips.ts';
-import { isChangeMark, pageFunctionsOf } from '../functions.ts';
+import { isChangeMark } from '../functions.ts';
 import { moreButtonOf } from '../panel-elements.ts';
 import type { PagePart } from '../reader-page.ts';
 import { fileOfFrameId } from '../scene.ts';
@@ -35,11 +35,11 @@ const byRankThenLine = (left: BundledCallRow, right: BundledCallRow): number =>
   byText(left.call.to, right.call.to);
 
 const bundledCalls: PagePart = (page) => {
-  const functions = pageFunctionsOf(page.data);
-  const nameOf = (id: string): string => functions.get(id)?.name ?? id;
+  const { functionOf } = page.data.review;
+  const nameOf = (id: string): string => functionOf(id)?.name ?? id;
 
   const rowOf = (call: SceneLine): BundledCallRow => {
-    const callerMark = functions.get(call.from)?.mark;
+    const callerMark = functionOf(call.from)?.mark;
     return {
       call,
       chip: call.mark === 'kept' ? callerMark : call.mark,

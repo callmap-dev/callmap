@@ -12,10 +12,12 @@ import type { EntryPoint, RouteEntryByFunction } from './entry-points.ts';
 import type { ChangeMark } from './changes.ts';
 import { hopsOf, oneHopFrom } from './hops.ts';
 import { byText } from './order.ts';
+import { queriesOf } from './queries.ts';
+import type { ReviewQueries } from './queries.ts';
 import { resolutionRatesOf } from './rate.ts';
 import type { LanguageRate } from './rate.ts';
 import { resolutionOf } from './resolution.ts';
-import type { CallGraphs, Resolution } from './resolution.ts';
+import type { Resolution } from './resolution.ts';
 import { allCallsOf, allFunctionsOf } from './whole-graph.ts';
 import type { ReviewFunction } from './whole-graph.ts';
 
@@ -30,7 +32,7 @@ export interface ReviewDocuments {
   readonly branch: readonly GraphDocument[];
 }
 
-export interface Review extends CallGraphs, Resolution {
+export interface Review extends Resolution, ReviewQueries {
   readonly functions: readonly MarkedFunction[];
   readonly calls: readonly MarkedCall[];
   readonly resolutionRates: readonly LanguageRate[];
@@ -70,19 +72,20 @@ export const reviewOf = (documents: ReviewDocuments): Review => {
   );
 
   const entryPoints = entryPointsOf(branch, new Set(changes.keys()));
+  const allFunctions = allFunctionsOf(branch, functions);
+  const allCalls = allCallsOf(branch, calls);
 
   return {
-    base,
-    branch,
     functions,
     calls,
     ...resolutionOf({ base, branch }, marks),
     resolutionRates: resolutionRatesOf(documents.branch),
     basePlaces: basePlacesOf(base, changes),
-    allFunctions: allFunctionsOf(branch, functions),
-    allCalls: allCallsOf(branch, calls),
+    allFunctions,
+    allCalls,
     callLines: callLinesOf(branch),
     entryPoints,
     routeEntryByFunction: routeEntryByFunctionOf(branch, entryPoints),
+    ...queriesOf({ branchHops, allFunctions, allCalls }),
   };
 };

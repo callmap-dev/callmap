@@ -1,6 +1,6 @@
 import type { FunctionId } from '@callmap/graph-document';
 import type { ReaderPageData } from '../data.ts';
-import { isChangeMark, pageFunctionsOf } from '../functions.ts';
+import { isChangeMark } from '../functions.ts';
 import { levelsAmong } from '../levels.ts';
 import { sceneOf } from '../scene.ts';
 import type { View } from '../view.ts';
@@ -26,12 +26,11 @@ export const diffView: View = {
     const shown = shownOf(data, opened);
     if (choice?.kind === 'level')
       return { ...levelsAmong(data, shown).sceneOf(choice.path), modelOrder: 'NONE' };
-    const functions = pageFunctionsOf(data);
     return {
       ...sceneOf(
         data,
-        [...shown].flatMap((id) => functions.get(id) ?? []),
-        data.review.allCalls.filter(({ caller, callee }) => shown.has(caller) && shown.has(callee)),
+        [...shown].flatMap((id) => data.review.functionOf(id) ?? []),
+        data.review.callsAmong(shown),
       ),
       modelOrder: 'NONE',
     };

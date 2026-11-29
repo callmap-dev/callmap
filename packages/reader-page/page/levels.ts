@@ -1,8 +1,8 @@
 import type { FunctionId } from '@callmap/graph-document';
-import { addTo, byText } from '@callmap/review';
+import { byText } from './order.ts';
+import { addTo } from './indexes.ts';
 import type { CallMark } from '@callmap/review';
 import type { ReaderPageData } from './data.ts';
-import { pageFunctionsOf } from './functions.ts';
 import type { PageFunction } from './functions.ts';
 import { folderIdOf, foldersAbove } from './nested-scene.ts';
 import { arrowKeyOf, sceneOf as functionSceneOf } from './scene.ts';
@@ -95,11 +95,11 @@ const openEndCallersOf = ({ review }: ReaderPageData): readonly string[] =>
     openEnds.map(({ caller }) => caller),
   );
 
-const levelsFor = (
-  data: ReaderPageData,
-  functions: ReadonlyMap<FunctionId, PageFunction>,
-): Levels => {
-  const files = new Set([...functions.values()].map(({ file }) => file));
+const levelsFor = (data: ReaderPageData, functions: readonly PageFunction[]): Levels => {
+  const ids = new Set(functions.map(({ id }) => id));
+  const functionOf = (id: FunctionId): PageFunction | undefined =>
+    ids.has(id) ? data.review.functionOf(id) : undefined;
+  const files = new Set(functions.map(({ file }) => file));
   const children = new Map<string, Set<string>>();
   for (const file of files) {
     const chain = [file, ...foldersAbove(file)];
@@ -143,13 +143,12 @@ const levelsFor = (
     const withMark = (mark: string): number =>
       marked.filter((shown) => shown.mark === mark && inBox(shown)).length;
     return {
-      functions: [...functions.values()].filter((shown) => shown.mark !== 'removed' && inBox(shown))
-        .length,
+      functions: functions.filter((shown) => shown.mark !== 'removed' && inBox(shown)).length,
       changed: withMark('changed'),
       added: withMark('added'),
       removed: withMark('removed'),
       openEnds: openEndCallers.filter((caller) => {
-        const shown = functions.get(caller);
+        const shown = functionOf(caller);
         return shown !== undefined && inBox(shown);
       }).length,
     };
@@ -166,17 +165,12 @@ const levelsFor = (
   });
 
   const fileSceneOf = (file: string): Scene => {
-    const own = [...functions.values()].filter((shown) => shown.file === file);
+    const own = functions.filter((shown) => shown.file === file);
     const ownIds = new Set(own.map(({ id }) => id));
-    const calls = data.review.allCalls.filter(
-      ({ caller, callee }) =>
-        functions.has(caller) &&
-        functions.has(callee) &&
-        (ownIds.has(caller) || ownIds.has(callee)),
-    );
+    const calls = data.review.callsAmong(ids, ownIds);
     const scene = functionSceneOf(data, own, calls);
     const endOf = (id: string): string =>
-      ownIds.has(id) ? id : outsidePathOf(file, functions.get(id)?.file ?? id);
+      ownIds.has(id) ? id : outsidePathOf(file, functionOf(id)?.file ?? id);
     const callLines = linesByEndsOf(
       scene.lines.flatMap((line): EndedCall[] =>
         line.kind === 'call' ? [{ from: endOf(line.from), to: endOf(line.to), call: line }] : [],
@@ -201,9 +195,9 @@ const levelsFor = (
       level === top ? [] : [{ kind: 'folder', id: folderIdOf(level), label: `${level}/` }];
     const frame = frames[0]?.id ?? '';
     const lines = linesByEndsOf(
-      data.review.allCalls.flatMap(({ caller, callee, mark }): EndedCall[] => {
-        const from = functions.get(caller);
-        const to = functions.get(callee);
+      data.review.callsAmong(ids).flatMap(({ caller, callee, mark }): EndedCall[] => {
+        const from = functionOf(caller);
+        const to = functionOf(callee);
         if (from === undefined || to === undefined) return [];
         if (!isInFolder(level, from.file) && !isInFolder(level, to.file)) return [];
         const fromBox = boxPathOf(level, inside, from.file);
@@ -242,14 +236,14 @@ const levelsFor = (
     sceneOf,
     crumbsOf,
     holds: (level) => crumbsOf(level).at(-1)?.path === level,
-    fileOf: (id) => functions.get(id)?.file,
+    fileOf: (id) => functionOf(id)?.file,
   };
 };
 
 const levelsByData = new WeakMap<ReaderPageData, Levels>();
 
 export const levelsOf = (data: ReaderPageData): Levels => {
-  const levels = levelsByData.get(data) ?? levelsFor(data, pageFunctionsOf(data));
+  const levels = levelsByData.get(data) ?? levelsFor(data, data.review.allFunctions);
   levelsByData.set(data, levels);
   return levels;
 };
@@ -265,7 +259,10 @@ export const levelsAmong = (data: ReaderPageData, ids: ReadonlySet<FunctionId>):
   const key = [...ids].sort(byText).join('\n');
   const last = lastLevelsAmongByData.get(data);
   if (last?.key === key) return last.levels;
-  const levels = levelsFor(data, new Map([...pageFunctionsOf(data)].filter(([id]) => ids.has(id))));
+  const levels = levelsFor(
+    data,
+    data.review.allFunctions.filter(({ id }) => ids.has(id)),
+  );
   lastLevelsAmongByData.set(data, { key, levels });
   return levels;
 };

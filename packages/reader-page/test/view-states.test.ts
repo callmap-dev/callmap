@@ -1,5 +1,4 @@
 import type { FunctionId } from '@callmap/graph-document';
-import { hopsOf, oneHopFrom } from '@callmap/review';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readerPageDataOf } from '../page/data.ts';
 import type { ReaderPageData } from '../page/data.ts';
@@ -89,7 +88,7 @@ const openLevel = (states: ViewStates, path: string): void => {
 };
 
 const openNextHop = (states: ViewStates, data: ReaderPageData, id: FunctionId): boolean =>
-  states.openNextHops([id, ...oneHopFrom(hopsOf(data.review.branch.calls), id)]);
+  states.openNextHops([id, ...data.review.nextHopOf(id)]);
 
 describe('the Diff view over the Diff limit', () => {
   it('shows one level at a time, from the deepest folder that holds every function of the Diff view', () => {

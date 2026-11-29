@@ -1,10 +1,10 @@
 import type { FunctionId } from '@callmap/graph-document';
-import { appendTo } from '@callmap/review';
+import { appendTo } from './indexes.ts';
 import type { MarkedCall } from '@callmap/review';
 import type { ReaderPageData } from './data.ts';
 import type { PageFunction } from './functions.ts';
 import { arrowKeyOf, frameIdOf, sceneOf } from './scene.ts';
-import type { Scene, SceneBox, SceneFrame, SceneLine } from './scene.ts';
+import type { Scene, SceneFrame, SceneLine } from './scene.ts';
 
 export const folderIdOf = (folder: string): string => `folder:${folder}`;
 
@@ -25,15 +25,10 @@ const parentOf = (path: string): { readonly parent?: string } => {
   return folder === undefined ? {} : { parent: folderIdOf(folder) };
 };
 
-const bundled = (boxes: readonly SceneBox[], lines: readonly SceneLine[]): SceneLine[] => {
-  const fileOf = new Map(
-    boxes.flatMap((box): [string, string][] =>
-      box.kind === 'function' ? [[box.id, box.pageFunction.file]] : [],
-    ),
-  );
+const bundled = ({ review }: ReaderPageData, lines: readonly SceneLine[]): SceneLine[] => {
   const pairOf = ({ kind, mark, from, to }: SceneLine): readonly [string, string] | undefined => {
-    const fromFile = fileOf.get(from);
-    const toFile = fileOf.get(to);
+    const fromFile = review.functionOf(from)?.file;
+    const toFile = review.functionOf(to)?.file;
     if (kind !== 'call' || mark !== 'kept') return undefined;
     if (fromFile === undefined || toFile === undefined || fromFile === toFile) return undefined;
     return [fromFile, toFile];
@@ -72,7 +67,7 @@ export const nestedSceneOf = (
   const folders = [...new Set(files.flatMap(foldersAbove))];
   return {
     ...scene,
-    lines: bundled(scene.boxes, scene.lines),
+    lines: bundled(data, scene.lines),
     frames: [
       ...folders.map((folder): SceneFrame => ({
         kind: 'folder',

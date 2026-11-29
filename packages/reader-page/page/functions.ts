@@ -1,4 +1,3 @@
-import type { FunctionId } from '@callmap/graph-document';
 import type { FunctionMark, LineSpan, ReviewFunction } from '@callmap/review';
 import type { SourceTexts, Sources } from '@callmap/review-input';
 import type { ReaderPageData } from './data.ts';
@@ -7,9 +6,6 @@ export type PageFunction = ReviewFunction;
 
 export const isChangeMark = (mark: FunctionMark | undefined): boolean =>
   mark !== undefined && mark !== 'neighbour';
-
-export const pageFunctionsOf = (data: ReaderPageData): ReadonlyMap<FunctionId, PageFunction> =>
-  new Map(data.review.allFunctions.map((shown): [FunctionId, PageFunction] => [shown.id, shown]));
 
 export interface FunctionText {
   readonly firstLine: number;

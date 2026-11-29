@@ -2,7 +2,8 @@ import ElkInWorker from 'elkjs/lib/elk-api.js';
 import type { ELK, ElkExtendedEdge, ElkLabel, ElkNode } from 'elkjs/lib/elk-api.js';
 import ElkInPage from 'elkjs/lib/elk.bundled.js';
 import type { FunctionId } from '@callmap/graph-document';
-import { appendTo, byText } from '@callmap/review';
+import { byText } from './order.ts';
+import { appendTo } from './indexes.ts';
 import {
   COUNTS_GAP,
   FRAME_HEADER_HEIGHT,

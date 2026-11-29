@@ -5,7 +5,7 @@ The core packages read data and never read source code or a filesystem. See ADR-
 | Package                   | What it owns                                                                                                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@callmap/graph-document` | The graph document an extractor emits: files, functions, calls with their one-of groups, open ends, a language and a scope                                                 |
-| `@callmap/review`         | The review of a branch: the changed functions, their neighbours, the added and removed calls, their open ends and one-of groups, and the resolution rate |
+| `@callmap/review`         | The review of a branch: the changed functions, their neighbours, the added and removed calls, their open ends and one-of groups, the resolution rate, and the graph queries of the views |
 | `@callmap/review-input`   | The review input in the data block of the reader page: its type, its format version, the escape rule, the packed sources, and the read and the write of the data block |
 | `@callmap/scope`          | The scope globs, the test globs and the language file rules that every walk of a repo shares                                                                                               |
 | `@callmap/editor-link`    | The editor link that opens a file at a line                                                                                                                                |

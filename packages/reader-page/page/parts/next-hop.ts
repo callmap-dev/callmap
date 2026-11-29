@@ -1,13 +1,11 @@
-import { hopsOf, oneHopFrom } from '@callmap/review';
 import type { PagePart } from '../reader-page.ts';
 import { diffView } from '../views/diff.ts';
 
 const nextHop: PagePart = (page) => {
-  const hops = hopsOf(page.data.review.branch.calls);
   page.onBoxClick(({ id, pageFunction: { mark } }) => {
     if (page.currentView() !== diffView) return;
     if (mark === undefined || mark === 'neighbour')
-      void page.show([id, ...oneHopFrom(hops, id)], id);
+      void page.show([id, ...page.data.review.nextHopOf(id)], id);
   });
 };
 
