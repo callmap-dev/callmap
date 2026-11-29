@@ -16,13 +16,6 @@ import { runCallmapTs } from './callmap-ts-run.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
 const MONEY = 'src/money.ts';
-const CART = 'src/cart.ts';
-
-const BRANCH_CHANGES = {
-  [`${CART}#legacyTotal`]: 'removed',
-  [`${CART}#receipt`]: 'changed',
-  [`${CART}#taxed`]: 'added',
-};
 
 const marksOfReview = (repo: string, ...flags: readonly string[]) => {
   const out = join(tempDir('callmap-out-'), 'review.html');
@@ -42,45 +35,6 @@ describe('the base of a review', () => {
       `${readFileSync(join(repo, MONEY), 'utf8')}\nexport const half = (amount: number): number => amount / 2;\n`,
     );
     expect(marksOfReview(repo, '--base', 'HEAD~1')).toEqual({ [`${MONEY}#half`]: 'added' });
-  });
-
-  it('takes the merge base with the head of the remote before main', () => {
-    const repo = featureBranchRepo();
-    git(repo, 'update-ref', 'refs/remotes/origin/trunk', 'main');
-    git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
-    git(repo, 'branch', '--force', 'main', 'feature');
-    expect(marksOfReview(repo)).toMatchObject(BRANCH_CHANGES);
-  });
-
-  it('takes the merge base with the head of another remote when origin names no head', () => {
-    const repo = featureBranchRepo();
-    git(repo, 'remote', 'add', 'upstream', repo);
-    git(repo, 'update-ref', 'refs/remotes/upstream/trunk', 'main');
-    git(repo, 'symbolic-ref', 'refs/remotes/upstream/HEAD', 'refs/remotes/upstream/trunk');
-    git(repo, 'branch', '--force', 'main', 'feature');
-    expect(marksOfReview(repo)).toMatchObject(BRANCH_CHANGES);
-  });
-
-  it('takes the head of origin before the head of another remote', () => {
-    const repo = featureBranchRepo();
-    git(repo, 'remote', 'add', 'origin', repo);
-    git(repo, 'remote', 'add', 'another', repo);
-    git(repo, 'update-ref', 'refs/remotes/origin/trunk', 'main');
-    git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
-    git(repo, 'update-ref', 'refs/remotes/another/trunk', 'feature');
-    git(repo, 'symbolic-ref', 'refs/remotes/another/HEAD', 'refs/remotes/another/trunk');
-    git(repo, 'branch', '--force', 'main', 'feature');
-    expect(marksOfReview(repo)).toMatchObject(BRANCH_CHANGES);
-  });
-
-  it('takes the merge base with main when the remote names no head', () => {
-    const repo = featureBranchRepo();
-    git(repo, 'branch', 'master', 'feature');
-    expect(marksOfReview(repo)).toMatchObject(BRANCH_CHANGES);
-  });
-
-  it('takes the merge base with master when there is no main', () => {
-    expect(marksOfReview(featureBranchRepo('master'))).toMatchObject(BRANCH_CHANGES);
   });
 });
 

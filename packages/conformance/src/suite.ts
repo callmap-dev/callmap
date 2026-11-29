@@ -3,6 +3,9 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { canonicalJsonOf } from './canonical-json.ts';
+import { contractCaseDifferenceOf } from './contract-case-outcome.ts';
+import { CONTRACT_CASES } from './contract-cases.ts';
+import type { ContractCase } from './contract-case.ts';
 import { messageOf } from './error-message.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
 import { lineDiffOf } from './line-diff.ts';
@@ -13,14 +16,14 @@ const EXPECTED_FILE = 'expected-review-input.json';
 export interface SuiteSettings {
   readonly reviewCommand: readonly string[];
   readonly fixtures: string;
-  readonly language: string | undefined;
+  readonly language: string;
   readonly update: boolean;
 }
 
 type Verdict = 'ok' | 'updated' | 'FAIL';
 
-export interface FixtureOutcome {
-  readonly fixture: string;
+export interface Outcome {
+  readonly name: string;
   readonly verdict: Verdict;
   readonly detail: string;
 }
@@ -31,15 +34,11 @@ const foldersIn = (folder: string): readonly string[] =>
     .map((entry) => entry.name)
     .sort();
 
-const fixtureNamesIn = (fixtures: string, language: string | undefined): readonly string[] => {
-  const languages = language === undefined ? foldersIn(fixtures) : [language];
-  const names = languages.flatMap((name) =>
-    existsSync(join(fixtures, name))
-      ? foldersIn(join(fixtures, name)).map((fixture) => `${name}/${fixture}`)
-      : [],
-  );
-  if (names.length === 0)
-    throw new Error(`${fixtures} holds no fixture repo for ${language ?? 'any language'}`);
+const fixtureNamesIn = (fixtures: string, language: string): readonly string[] => {
+  const names = existsSync(join(fixtures, language))
+    ? foldersIn(join(fixtures, language)).map((fixture) => `${language}/${fixture}`)
+    : [];
+  if (names.length === 0) throw new Error(`${fixtures} holds no fixture repo for ${language}`);
   return names;
 };
 
@@ -82,27 +81,43 @@ const differenceFrom = (expectedFile: string, actual: string): string | undefine
   return expected === actual ? undefined : lineDiffOf(expected, actual);
 };
 
-const outcomeOf = async (settings: SuiteSettings, fixture: string): Promise<FixtureOutcome> => {
+const fixtureOutcomeOf = async (settings: SuiteSettings, fixture: string): Promise<Outcome> => {
   const folder = join(settings.fixtures, fixture);
   const expectedFile = join(folder, EXPECTED_FILE);
   try {
     const actual = await reviewInputTextOf(settings.reviewCommand, folder);
     if (settings.update) {
       writeFileSync(expectedFile, actual);
-      return { fixture, verdict: 'updated', detail: '' };
+      return { name: fixture, verdict: 'updated', detail: '' };
     }
     const difference = differenceFrom(expectedFile, actual);
     return difference === undefined
-      ? { fixture, verdict: 'ok', detail: '' }
-      : { fixture, verdict: 'FAIL', detail: difference };
+      ? { name: fixture, verdict: 'ok', detail: '' }
+      : { name: fixture, verdict: 'FAIL', detail: difference };
   } catch (error) {
-    return { fixture, verdict: 'FAIL', detail: messageOf(error) };
+    return { name: fixture, verdict: 'FAIL', detail: messageOf(error) };
   }
 };
 
-export const runSuite = async (settings: SuiteSettings): Promise<readonly FixtureOutcome[]> => {
-  const outcomes: FixtureOutcome[] = [];
+const contractCaseOutcomeOf = async (
+  settings: SuiteSettings,
+  contractCase: ContractCase,
+): Promise<Outcome> => {
+  try {
+    const differences = await contractCaseDifferenceOf(settings, contractCase);
+    return differences.length === 0
+      ? { name: contractCase.rule, verdict: 'ok', detail: '' }
+      : { name: contractCase.rule, verdict: 'FAIL', detail: differences.join('\n') };
+  } catch (error) {
+    return { name: contractCase.rule, verdict: 'FAIL', detail: messageOf(error) };
+  }
+};
+
+export const runSuite = async (settings: SuiteSettings): Promise<readonly Outcome[]> => {
+  const outcomes: Outcome[] = [];
   for (const fixture of fixtureNamesIn(settings.fixtures, settings.language))
-    outcomes.push(await outcomeOf(settings, fixture));
+    outcomes.push(await fixtureOutcomeOf(settings, fixture));
+  for (const contractCase of CONTRACT_CASES)
+    outcomes.push(await contractCaseOutcomeOf(settings, contractCase));
   return outcomes;
 };

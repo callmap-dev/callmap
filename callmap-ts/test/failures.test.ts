@@ -39,7 +39,8 @@ describe('a review that cannot run', () => {
   });
 
   it('says so when the repo has no default branch to find a base on', () => {
-    const repo = featureBranchRepo('trunk');
+    const repo = featureBranchRepo();
+    git(repo, 'branch', '--move', 'main', 'trunk');
     expect(failedReview(repo)).toBe(
       `${repo} has no remote head, no main and no master to find a base on. Name one with --base.`,
     );

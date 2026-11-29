@@ -5,7 +5,7 @@ import { runSuite } from './suite.ts';
 import type { SuiteSettings } from './suite.ts';
 
 const USAGE =
-  'usage: conformance [--fixtures <folder>] [--language <language>] [--update] <review command>...';
+  'usage: conformance --language <language> [--fixtures <folder>] [--update] <review command>...';
 
 const FIXTURE_REPOS = fileURLToPath(new URL('../fixture-repos', import.meta.url));
 
@@ -33,14 +33,14 @@ const settingsOf = (args: readonly string[]): SuiteSettings => {
     else throw new Error(`${flag ?? ''} is not a flag of the conformance suite\n${USAGE}`);
   }
   const reviewCommand = args.slice(index);
-  if (reviewCommand.length === 0) throw new Error(USAGE);
+  if (reviewCommand.length === 0 || language === undefined) throw new Error(USAGE);
   return { reviewCommand, fixtures, language, update };
 };
 
 try {
   const outcomes = await runSuite(settingsOf(process.argv.slice(2)));
-  for (const { fixture, verdict, detail } of outcomes)
-    process.stdout.write(`${verdict} ${fixture}\n${detail === '' ? '' : `${detail}\n`}`);
+  for (const { name, verdict, detail } of outcomes)
+    process.stdout.write(`${verdict} ${name}\n${detail === '' ? '' : `${detail}\n`}`);
   if (outcomes.some(({ verdict }) => verdict === 'FAIL')) process.exitCode = 1;
 } catch (error) {
   process.stderr.write(`${messageOf(error)}\n`);

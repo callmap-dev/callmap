@@ -20,7 +20,7 @@ The page script lives in `packages/reader-page/page/`. It reads the review input
 
 The tests of the reader page build each page from a review input file, with no git and no extractor. A review input file holds a review input as the conformance suite writes it: the sources unpacked, the keys in sorted order, and the commits, the repo root and the checker version masked. The expected files of the conformance suite are review input files. `packages/reader-page/review-inputs/` holds the others that the tests need.
 
-`@callmap/conformance` is the conformance suite. It runs the review command of a distribution on each fixture repo of its language and compares the review input of the page with the expected file. `packages/conformance/README.md` tells how it works.
+`@callmap/conformance` is the conformance suite. It runs the review command of a distribution on each fixture repo of its language and compares the review input of the page with the expected file. Then it runs each contract case against the same review command. `packages/conformance/README.md` tells how it works.
 
 ## The distributions
 

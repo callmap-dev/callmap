@@ -3,6 +3,7 @@ import { cpSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { CONTRACT_CASES } from '../src/contract-cases.ts';
 import { tempDir } from '../../../test/temp-dir.ts';
 
 const SUITE = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
@@ -10,11 +11,19 @@ const REPLAYED_REVIEW = fileURLToPath(new URL('./replayed-review.ts', import.met
 const FIXTURE_REPOS = fileURLToPath(new URL('../fixture-repos', import.meta.url));
 const GO_EXPECTED = join(FIXTURE_REPOS, 'go/review/expected-review-input.json');
 
+const ALWAYS_THE_FIXTURE_REVIEW = new Set([
+  'the base: the merge base of HEAD and the base branch, not the tip of the base branch',
+  'the base: main comes before master',
+  'the base: a change to a file outside the scope leaves the uncommitted mark off',
+]);
+
 type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
 type JsonObject = { readonly [key: string]: Json };
 
 const runSuite = (...args: readonly string[]) =>
   spawnSync(process.execPath, [SUITE, ...args], { encoding: 'utf8' });
+
+const firstLineOf = (text: string): string => text.split('\n')[0] ?? '';
 
 const jsonOf = (text: string): Json => JSON.parse(text) as Json;
 
@@ -67,8 +76,7 @@ describe('the conformance suite', () => {
       editor: { ...objectAt(expected['editor']), repoRoot: '/home/reader/shop' },
     };
     const finished = runSuite('--language', 'go', ...replayedReviewOf(fromAnotherMachine));
-    expect(finished.stdout).toBe('ok go/review\n');
-    expect(finished.status).toBe(0);
+    expect(firstLineOf(finished.stdout)).toBe('ok go/review');
   });
 
   it('compares the review input as JSON values, so the key order is not part of the contract', () => {
@@ -77,8 +85,7 @@ describe('the conformance suite', () => {
       'go',
       ...replayedReviewOf(withKeysReversed(expectedGoInput())),
     );
-    expect(finished.stdout).toBe('ok go/review\n');
-    expect(finished.status).toBe(0);
+    expect(firstLineOf(finished.stdout)).toBe('ok go/review');
   });
 
   it('shows a difference as a JSON diff of the review input after the masks', () => {
@@ -108,7 +115,7 @@ describe('the conformance suite', () => {
 
   it('runs only the fixture repos of the language that --language names', () => {
     const finished = runSuite('--language', 'typescript', ...replayedReviewOf(expectedGoInput()));
-    expect(finished.stdout.split('\n')[0]).toBe('FAIL typescript/levels');
+    expect(firstLineOf(finished.stdout)).toBe('FAIL typescript/levels');
     expect(finished.stdout).not.toContain('go/review');
   });
 
@@ -119,19 +126,50 @@ describe('the conformance suite', () => {
     writeFileSync(expectedFile, '{}\n');
     const replayed = replayedReviewOf(withKeysReversed(expectedGoInput()));
 
-    const updated = runSuite('--fixtures', fixtures, '--update', ...replayed);
-    expect(updated.stdout).toBe('updated go/review\n');
+    const updated = runSuite('--language', 'go', '--fixtures', fixtures, '--update', ...replayed);
+    expect(firstLineOf(updated.stdout)).toBe('updated go/review');
     expect(readFileSync(expectedFile, 'utf8')).toBe(readFileSync(GO_EXPECTED, 'utf8'));
-    expect(runSuite('--fixtures', fixtures, ...replayed).stdout).toBe('ok go/review\n');
+    expect(
+      firstLineOf(runSuite('--language', 'go', '--fixtures', fixtures, ...replayed).stdout),
+    ).toBe('ok go/review');
   });
 
-  it('prints the usage line when no review command follows the flags', () => {
-    const finished = runSuite('--language', 'go');
+  it.each([
+    ['no review command follows the flags', ['--language', 'go']],
+    ['no --language names the language of the distribution', ['callmap-go']],
+  ])('prints the usage line when %s', (_, args) => {
+    const finished = runSuite(...args);
     expect(finished.stderr).toBe(
-      'usage: conformance [--fixtures <folder>] [--language <language>] [--update] <review command>...\n',
+      'usage: conformance --language <language> [--fixtures <folder>] [--update] <review command>...\n',
     );
     expect(finished.status).toBe(1);
   });
+
+  it('runs the contract cases after the fixture repos, and fails when a case fails', () => {
+    const finished = runSuite('--language', 'go', ...replayedReviewOf(expectedGoInput()));
+    const verdicts = finished.stdout.split('\n').filter((line) => /^(ok|FAIL) /.test(line));
+    expect(verdicts).toEqual([
+      'ok go/review',
+      ...CONTRACT_CASES.map(({ rule }) =>
+        ALWAYS_THE_FIXTURE_REVIEW.has(rule) ? `ok ${rule}` : `FAIL ${rule}`,
+      ),
+    ]);
+    expect(finished.stdout).toContain(
+      [
+        'FAIL the base: the remote head of origin comes before main',
+        'the review input:',
+        '--- expected',
+        '+++ actual',
+        '@@ line 220 of the expected file @@',
+        '    ],',
+        '    "checkout": {',
+        '      "baseCommit": "<commit>",',
+        '-     "baseName": "origin/trunk",',
+        '+     "baseName": "main",',
+      ].join('\n'),
+    );
+    expect(finished.status).toBe(1);
+  }, 60_000);
 });
 
 describe('the expected files', () => {

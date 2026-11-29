@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { reviewInputOfPage } from '@callmap/review-input';
 import type { ReviewInput } from '@callmap/review-input';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CONTRACT_CASES } from '../../packages/conformance/src/contract-cases.ts';
 import { commitFile, featureBranchRepo, goRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
@@ -175,12 +176,16 @@ describe('callmap-go review, from a go install of the checkout', () => {
     expect(tsconfig.stderr).toBe('--tsconfig is not a flag callmap-go review knows\n');
   });
 
-  it('passes every Go fixture repo of the conformance suite', () => {
+  it('passes every Go fixture repo and then every contract case of the conformance suite', () => {
     const finished = spawnSync(process.execPath, [SUITE, '--language', 'go', callmapGo], {
       encoding: 'utf8',
     });
     expect(finished.stderr).toBe('');
-    expect(finished.stdout).toBe('ok go/review\n');
+    expect(finished.stdout.split('\n')).toEqual([
+      'ok go/review',
+      ...CONTRACT_CASES.map(({ rule }) => `ok ${rule}`),
+      '',
+    ]);
     expect(finished.status).toBe(0);
-  });
+  }, 300_000);
 });

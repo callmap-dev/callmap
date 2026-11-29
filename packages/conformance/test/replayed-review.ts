@@ -8,3 +8,4 @@ const reviewInput = await packedReviewInputOf(
   JSON.parse(readFileSync(replayedFile, 'utf8')) as UnpackedReviewInput,
 );
 writeFileSync(out, `<!doctype html>\n<body>${dataBlockOf(reviewInput)}</body>\n`);
+process.stdout.write(`${out}\n`);
