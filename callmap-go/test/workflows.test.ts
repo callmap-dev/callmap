@@ -31,6 +31,12 @@ describe('the CI of callmap-go', () => {
       '- run: cmp packages/scope/test-globs.json callmap-go/internal/scope/test-globs.json',
     );
   });
+
+  it('fails when the copy of the languages data file differs from the file of the core', () => {
+    expect(jobOf(CI_WORKFLOW, 'callmap-go')).toContain(
+      '- run: cmp packages/scope/languages.json callmap-go/internal/scope/languages.json',
+    );
+  });
 });
 
 describe('the release of callmap-go', () => {

@@ -8,6 +8,8 @@ export const GRAPH_DOCUMENT_SCHEMA_PATH = 'packages/graph-document/graph-documen
 
 export const REVIEW_INPUT_SCHEMA_PATH = 'packages/review-input/review-input.schema.json';
 
+export const LANGUAGES_SCHEMA_PATH = 'packages/scope/languages.schema.json';
+
 export type Schema = Readonly<Record<string, unknown>>;
 
 export const schemaAt = (path: string): Schema =>
@@ -25,6 +27,7 @@ const validatorOf = (path: string) => {
 
 const validateGraphDocument = validatorOf(GRAPH_DOCUMENT_SCHEMA_PATH);
 const validateReviewInput = validatorOf(REVIEW_INPUT_SCHEMA_PATH);
+const validateLanguages = validatorOf(LANGUAGES_SCHEMA_PATH);
 
 type Validate = typeof validateGraphDocument;
 
@@ -38,3 +41,6 @@ export const graphDocumentProblemsOf = (value: unknown): readonly string[] =>
 
 export const reviewInputProblemsOf = (value: unknown): readonly string[] =>
   problemsOf(validateReviewInput, value);
+
+export const languagesProblemsOf = (value: unknown): readonly string[] =>
+  problemsOf(validateLanguages, value);

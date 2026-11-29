@@ -48,7 +48,7 @@ Each distribution has a check with 3 legs: Linux and macOS with the current runt
 
 A leg of `callmap-ts` runs the tests in `callmap-ts/test/` and the conformance suite for TypeScript against `callmap-ts` in `callmap-ts/`.
 
-A leg of `callmap-go` fails when `callmap-go/internal/scope/test-globs.json` differs from `packages/scope/test-globs.json`. It runs the tests in `callmap-go/test/`. Then it runs `go install` in `callmap-go/` with no network, and runs the conformance suite for Go against the installed `callmap-go`. `packages/conformance/README.md` tells how the suite works and how to update an expected file.
+A leg of `callmap-go` fails when `callmap-go/internal/scope/test-globs.json` differs from `packages/scope/test-globs.json`, or when `callmap-go/internal/scope/languages.json` differs from `packages/scope/languages.json`. It runs the tests in `callmap-go/test/`. Then it runs `go install` in `callmap-go/` with no network, and runs the conformance suite for Go against the installed `callmap-go`. `packages/conformance/README.md` tells how the suite works and how to update an expected file.
 
 These checks do not run `npm run test:browser`, so run that check on your machine.
 

@@ -83,8 +83,11 @@ jobs:
 
       - run: npm ci
 
-      # go install builds from the files of the module only, so callmap-go embeds a copy of the test globs.
+      # go install builds from the files of the module only, so callmap-go embeds a copy of the test
+      # globs and of the languages data file.
       - run: cmp packages/scope/test-globs.json callmap-go/internal/scope/test-globs.json
+
+      - run: cmp packages/scope/languages.json callmap-go/internal/scope/languages.json
 
       - run: npm test -- callmap-go/test
 

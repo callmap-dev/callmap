@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/callmap-dev/callmap/blob/master/packages/scope/languages.schema.json",
+  "title": "Languages",
+  "description": "The language file rules that every distribution reads: the folders that every walk skips, and for each language its files, its marker file, the command for its note and the folders that its walk also skips.",
+  "type": "object",
+  "required": ["everyWalk", "languages"],
+  "properties": {
+    "everyWalk": {
+      "description": "The folders that the walk of every language skips.",
+      "type": "object",
+      "required": ["skippedFolders", "skippedPrefixes"],
+      "properties": {
+        "skippedFolders": { "$ref": "#/definitions/folderNames" },
+        "skippedPrefixes": { "$ref": "#/definitions/folderNames" }
+      },
+      "additionalProperties": false
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/language" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "name": {
+      "description": "One name of a file or a folder: at least one character, with no slash and no white space.",
+      "type": "string",
+      "pattern": "^[^/\\\\\\s]+$"
+    },
+    "folderNames": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/name" }
+    },
+    "language": {
+      "type": "object",
+      "required": [
+        "language",
+        "name",
+        "command",
+        "extensions",
+        "skippedFolders",
+        "skippedPrefixes"
+      ],
+      "properties": {
+        "language": {
+          "description": "The language of the graph document of the language.",
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        },
+        "name": {
+          "description": "The name of the language in a note.",
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "command": {
+          "description": "The command of the distribution that reads the language.",
+          "type": "string",
+          "pattern": "^callmap-[a-z]+$"
+        },
+        "extensions": {
+          "description": "A file of the language ends in one of these extensions.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^\\.[A-Za-z0-9]+$" }
+        },
+        "markerFile": {
+          "description": "A file of the language is in a folder that holds this file, or below such a folder.",
+          "$ref": "#/definitions/name"
+        },
+        "skippedFolders": {
+          "description": "The folder names that the walk of the language also skips.",
+          "$ref": "#/definitions/folderNames"
+        },
+        "skippedPrefixes": {
+          "description": "The name prefixes of the folders that the walk of the language also skips.",
+          "$ref": "#/definitions/folderNames"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

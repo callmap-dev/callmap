@@ -1,7 +1,12 @@
 import { join } from 'node:path';
 import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { GRAPH_DOCUMENT_SCHEMA_PATH, REVIEW_INPUT_SCHEMA_PATH, schemaAt } from './schemas.ts';
+import {
+  GRAPH_DOCUMENT_SCHEMA_PATH,
+  LANGUAGES_SCHEMA_PATH,
+  REVIEW_INPUT_SCHEMA_PATH,
+  schemaAt,
+} from './schemas.ts';
 import type { Schema } from './schemas.ts';
 
 type Shape =
@@ -33,8 +38,9 @@ const programOf = (entries: readonly string[]): ts.Program => {
 
 const GRAPH_DOCUMENT_ENTRY = 'packages/graph-document/src/index.ts';
 const REVIEW_INPUT_ENTRY = 'packages/review-input/src/index.ts';
+const SCOPE_ENTRY = 'packages/scope/src/index.ts';
 
-const program = programOf([GRAPH_DOCUMENT_ENTRY, REVIEW_INPUT_ENTRY]);
+const program = programOf([GRAPH_DOCUMENT_ENTRY, REVIEW_INPUT_ENTRY, SCOPE_ENTRY]);
 const checker = program.getTypeChecker();
 
 const exportedType = (entry: string, name: string): ts.Type => {
@@ -84,6 +90,7 @@ const shapeOfType = (type: ts.Type): Shape => {
 const SCHEMAS: Readonly<Record<string, Schema>> = {
   'graph-document.schema.json': schemaAt(GRAPH_DOCUMENT_SCHEMA_PATH),
   'review-input.schema.json': schemaAt(REVIEW_INPUT_SCHEMA_PATH),
+  'languages.schema.json': schemaAt(LANGUAGES_SCHEMA_PATH),
 };
 
 const LOCAL_REF = '#/definitions/';
@@ -148,6 +155,13 @@ describe('the JSON Schemas', () => {
     const schema = SCHEMAS['review-input.schema.json'] ?? {};
     expect(shapeOfSchema(schema, schema)).toEqual(
       shapeOfType(exportedType(REVIEW_INPUT_ENTRY, 'ReviewInput')),
+    );
+  });
+
+  it('describe the Languages type of the scope package, field by field', () => {
+    const schema = SCHEMAS['languages.schema.json'] ?? {};
+    expect(shapeOfSchema(schema, schema)).toEqual(
+      shapeOfType(exportedType(SCOPE_ENTRY, 'Languages')),
     );
   });
 });

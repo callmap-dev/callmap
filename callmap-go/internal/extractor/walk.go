@@ -7,15 +7,13 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	scopes "github.com/callmap-dev/callmap/callmap-go/internal/scope"
 )
 
-// SkipsFolder names the folders that hold no source of the repo that the extractor reads. The pattern ./... of the go
-// tool skips testdata and a directory whose name starts with _, vendor holds other people's
-// modules, and a dot directory holds a tool's bookkeeping.
-func SkipsFolder(name string) bool {
-	return name == "vendor" || name == "testdata" || name == "node_modules" ||
-		strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
-}
+// goFiles holds the rules of the languages data file for the Go files. The pattern ./... of the go
+// tool skips testdata and a directory whose name starts with _, so the Go walk skips them too.
+var goFiles = scopes.LanguageOf("go")
 
 // tree is what one walk of the repo finds: every Go file, the directory of every go.mod, and the
 // untracked paths that git ignores, all by repo-relative path. The root directory is the empty
@@ -80,7 +78,7 @@ func walk(repo string) (tree, error) {
 			return nil
 		}
 		if entry.IsDir() {
-			if relative != "." && SkipsFolder(entry.Name()) {
+			if relative != "." && goFiles.WalkSkipsFolder(entry.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -88,9 +86,9 @@ func walk(repo string) (tree, error) {
 		if !entry.Type().IsRegular() {
 			return nil
 		}
-		if entry.Name() == "go.mod" {
+		if entry.Name() == goFiles.MarkerFile {
 			found.moduleDirs = append(found.moduleDirs, dirOf(relative))
-		} else if strings.HasSuffix(entry.Name(), ".go") {
+		} else if goFiles.HoldsFile(entry.Name()) {
 			found.files = append(found.files, relative)
 		}
 		return nil

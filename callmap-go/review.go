@@ -173,7 +173,7 @@ func runReview(read invocation) (finishedReview, error) {
 		Branch:        []extractor.Document{},
 		Editor:        editorChoice{Name: read.editor, RepoRoot: root},
 	}
-	if readsGoFiles(inScope, files) {
+	if claimsAnyOf(goFiles, inScope, files) {
 		goDocuments, err := documentsOf(root, reviewBase, effective, read.cache, notes)
 		if err != nil {
 			return finishedReview{}, err
@@ -212,5 +212,5 @@ func runReview(read invocation) (finishedReview, error) {
 	if read.open {
 		openInBrowser(out)
 	}
-	return finishedReview{out: out, notes: append(otherLanguageLinesOf(inScope), notes.lines...)}, nil
+	return finishedReview{out: out, notes: append(otherLanguageLinesOf(inScope, files), notes.lines...)}, nil
 }

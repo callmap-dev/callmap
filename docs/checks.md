@@ -12,7 +12,7 @@ npm run test:pack
 
 `npm test` runs the tests of the core from review input files, with no git and no extractor. It runs the tests of `callmap-ts` in `callmap-ts/test/` from the source: they run `callmap-ts review` on fixture repos with git history and read the page. They also run the conformance suite for TypeScript against `callmap-ts`.
 
-`npm test` also runs the tests of `callmap-go` in `callmap-go/test/`. They run `go install` in `callmap-go/` with `GOPROXY=off` and an empty module cache. Then they run `callmap-go review` from that install on fixture repos and read the page, and they run the conformance suite for Go against it. They also fail when the copy of the test globs in `callmap-go/` differs from `packages/scope/test-globs.json`.
+`npm test` also runs the tests of `callmap-go` in `callmap-go/test/`. They run `go install` in `callmap-go/` with `GOPROXY=off` and an empty module cache. Then they run `callmap-go review` from that install on fixture repos and read the page, and they run the conformance suite for Go against it. They also fail when the copy of the test globs in `callmap-go/` differs from `packages/scope/test-globs.json`, or when the copy of the languages data file differs from `packages/scope/languages.json`.
 
 The conformance suite runs the fixture repos of the language, and then the contract cases. A contract case checks one rule of the command contract with the same case text for each distribution. It compares the exit code, the line on standard output, the message on standard error and, where the rule changes it, the masked review input. The run fails when one fixture repo or one contract case fails. `packages/conformance/README.md` tells how the suite works.
 

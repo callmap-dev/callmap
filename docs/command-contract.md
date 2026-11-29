@@ -74,6 +74,8 @@ Each walk follows ADR-0035:
 
 The walk also skips each folder named `node_modules` or `vendor`, and each folder whose name starts with a dot. The Go walk also skips each folder named `testdata`, and each folder whose name starts with `_`.
 
+These folders live in the languages data file, `packages/scope/languages.json`. Every distribution reads this file. The field `everyWalk` holds the folder names in `skippedFolders` and the name prefixes in `skippedPrefixes` that every walk skips. Each language entry holds the folder names and the name prefixes that the walk of the language also skips. `packages/scope/languages.schema.json` describes the file.
+
 The walk for the dependency files of the base cache does not apply the git ignore rules. It still skips the folders above and the folders that it cannot read.
 
 ## The files of another language
@@ -82,6 +84,8 @@ A distribution reads only the files of its own language. The files of a language
 
 - TypeScript: the files that end in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` or `.cjs`.
 - Go: the files that end in `.go`, in a folder that holds a `go.mod` or below such a folder.
+
+These rules live in the languages data file, `packages/scope/languages.json`. Each language entry holds the language tag of its graph document, the name of the language, the command of its distribution, the file extensions and the marker file, such as `go.mod`. A file of the language ends in one of the extensions, and the walk of the language does not skip a folder of its path. If the entry has a marker file, a folder of the path, or the root, holds the marker file. A new typed language adds one entry to the file.
 
 The command looks at the files of the working tree and of the base commit, in the effective scope. If these files hold a language of another distribution, the command prints one line on standard error for that language. The line names the language and the distribution for it:
 
