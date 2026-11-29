@@ -24,6 +24,7 @@
     "packages/*/test/**/*.ts",
     "packages/*/build/**/*.ts",
     "packages/*/build.ts",
+    "packages/reader-page/sample-page.ts",
     "callmap-ts/src/**/*.ts",
     "callmap-ts/extractor/**/*.ts",
     "callmap-ts/test/**/*.ts",

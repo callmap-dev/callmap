@@ -9,6 +9,8 @@ It reads a branch of a TypeScript or Go repo and writes one HTML page for the co
   <img alt="The Diff view of the review fixture, with the changed function receipt selected and its diff in the code panel." src="docs/screenshots/diff-view-light.png">
 </picture>
 
+[Open the sample page](https://callmap-dev.github.io/callmap/) to try the page in the browser with no install. It shows the review fixture of this repo. `npm run sample-page` makes it again.
+
 ## Try it
 
 Callmap has one distribution for each language. Each one reads only the files of its language, so it needs no tool of another language. Install the one of your language:
