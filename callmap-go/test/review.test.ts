@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { reviewInputOfPage } from '@callmap/review-input';
 import type { ReviewInput } from '@callmap/review-input';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { featureBranchRepo, goRepo } from '../../test/fixture-repo.ts';
+import { commitFile, featureBranchRepo, goRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
 const MODULE = fileURLToPath(new URL('..', import.meta.url));
@@ -122,6 +122,18 @@ describe('callmap-go review, from a go install of the checkout', () => {
     expect(typescript.finished.status, typescript.finished.stderr).toBe(0);
     expect(typescript.finished.stderr).toBe(`${TYPESCRIPT_LINE}\n`);
     expect(reviewInputOf(typescript.out)).toMatchObject({ base: [], branch: [] });
+  });
+
+  it('prints no line for a Ruby file in scope, and reads it as a file of no language', () => {
+    const repo = goRepo();
+    commitFile(repo, 'order.rb', 'class Order\n  def total; end\nend\n');
+    const { finished, out } = runCallmapGo(repo, { flags: ['--scope', '!**/*.ts'] });
+    expect(finished.status, finished.stderr).toBe(0);
+    expect(finished.stderr).toBe('');
+    const input = reviewInputOf(out);
+    expect([...input.base, ...input.branch].flatMap(({ files }) => files)).not.toContain(
+      'order.rb',
+    );
   });
 
   it('prints no line for the files of another language that the scope leaves out', () => {

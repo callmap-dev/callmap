@@ -2,7 +2,7 @@
 
 Callmap reads only a language that has a type checker. Ruby has none, so Callmap no longer reads Ruby. The owner made this decision on 2026-11-29.
 
-This supersedes ADR-0027, ADR-0030, ADR-0032, ADR-0033 and ADR-0034. It changes ADR-0009, ADR-0025, ADR-0026, ADR-0036, ADR-0040 and ADR-0042 where they name Ruby. ADR-0044 gives the rule for the next language.
+This supersedes ADR-0027, ADR-0030, ADR-0032, ADR-0033 and ADR-0034. It changes ADR-0009, ADR-0012, ADR-0025, ADR-0026, ADR-0029, ADR-0036, ADR-0040 and ADR-0042 where they name Ruby. ADR-0044 gives the rule for the next language.
 
 ## Decisions
 
@@ -10,7 +10,7 @@ This supersedes ADR-0027, ADR-0030, ADR-0032, ADR-0033 and ADR-0034. It changes 
 2. **Ruby goes.** The gem `callmap-rb`, its Ruby rules and the Ruby fixture repos go. The Ruby jobs of the CI and the release go too, and so does `docs/ruby-rules.md`.
 3. **The other distributions name no Ruby.** `callmap-ts` and `callmap-go` print no line for the Ruby files. A Ruby file in scope is a file of no language.
 4. **The test globs hold no Ruby glob.** The globs `**/*_spec.rb` and `**/*_test.rb` go. The folder glob `**/spec/**` stays, because it holds the tests of any language. The JSON Schemas and the format version do not change.
-5. **The tag `last-with-ruby` holds the last commit with Ruby.** It is the commit `0163871` of `master`.
+5. **The commit `0163871` of `master` is the last commit with Ruby.** A reader finds the Ruby code there.
 6. **The research stays.** `docs/research/` keeps the Ruby measurement on `mastodon/mastodon`, the list file `ruby.json` and the use record of `callmap-rb`. They are the measurement behind this decision.
 
 ## Why

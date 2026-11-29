@@ -68,7 +68,7 @@ export const nameThatFits = (name: string, room: number): string => {
 const functionNameThatFits = (name: string, room: number): string => {
   if (fitsIn(name, room)) return name;
   const characters = charactersBeforeCut(room);
-  const dot = Math.max(name.lastIndexOf('.'), name.lastIndexOf('#'));
+  const dot = name.lastIndexOf('.');
   if (dot <= 0) return `${name.slice(0, characters)}…`;
   const method = name.slice(dot);
   const classCharacters = characters - method.length;

@@ -51,6 +51,18 @@ describe('callmap-ts review', () => {
     expect(languagesOf(out)).toEqual(['typescript', 'typescript']);
   });
 
+  it('prints no line for a Ruby file in scope, and reads it as a file of no language', () => {
+    const repo = featureBranchRepo();
+    commitFile(repo, 'order.rb', 'class Order\n  def total; end\nend\n');
+    const { finished, out } = runCallmapTs(repo);
+    expect(finished.status).toBe(0);
+    expect(finished.stderr).toBe('');
+    const input = reviewInputOfPage(readFileSync(out, 'utf8'));
+    expect([...input.base, ...input.branch].flatMap(({ files }) => files)).not.toContain(
+      'order.rb',
+    );
+  });
+
   it('prints no line for the files of another language that the scope leaves out', () => {
     const { finished } = runCallmapTs(goRepo(), '--scope', '!**/*.go');
     expect(finished.status).toBe(0);
