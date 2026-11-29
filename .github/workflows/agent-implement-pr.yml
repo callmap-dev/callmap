@@ -115,12 +115,6 @@ jobs:
           cache: false
           go-version: ${{ steps.go_version.outputs.version }}
 
-      - name: Setup Ruby
-        if: github.event.pull_request.state == 'open'
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.4'
-
       - name: Install Claude Code
         if: github.event.pull_request.state == 'open'
         # Pinned so upgrades are deliberate; bump this version on purpose.

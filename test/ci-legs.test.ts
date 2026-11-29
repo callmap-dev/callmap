@@ -38,16 +38,6 @@ const DISTRIBUTIONS = [
     tests: '- run: npm test -- callmap-go/test',
     conformance: '- run: npm run conformance -- --language go "$(go env GOPATH)/bin/callmap-go"',
   },
-  {
-    job: 'callmap-rb',
-    runtime: 'Ruby',
-    key: 'ruby',
-    current: "'3.4'",
-    floor: "'3.1'",
-    tests: '- run: npm test -- callmap-rb/test',
-    conformance:
-      '- run: npm run conformance -- --language ruby "$RUNNER_TEMP/gem-home/bin/callmap-rb"',
-  },
 ] as const;
 
 describe('the CI of each distribution', () => {

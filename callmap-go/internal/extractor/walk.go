@@ -38,8 +38,8 @@ func (found tree) ignores(path string) bool {
 
 // ignoredPathsOf is the set of untracked paths that git ignores, by repo-relative path. A repo that
 // is not a git repo ignores nothing. An ignored folder can hold the data of a container that
-// another user owns, so the walk must not open it. The TypeScript and Ruby extractors have their
-// own copies of this reader.
+// another user owns, so the walk must not open it. The TypeScript extractor has its own copy of
+// this reader.
 func ignoredPathsOf(repo string) map[string]bool {
 	command := exec.Command("git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z")
 	command.Dir = repo

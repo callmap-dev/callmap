@@ -36,7 +36,7 @@ describe('the tests of the core', () => {
 describe('the tests', () => {
   it('write the data block of a page only through the writer of the review input package', () => {
     const offenders = globSync(
-      '{packages/*/{test,test-browser},callmap-ts/{test,test-pack},callmap-go/test,callmap-rb/test}/**/*.ts',
+      '{packages/*/{test,test-browser},callmap-ts/{test,test-pack},callmap-go/test}/**/*.ts',
       { cwd: REPO_ROOT },
     )
       .filter((path) => !path.startsWith('packages/review-input/'))

@@ -17,7 +17,6 @@ export default tseslint.config(
       'callmap-ts/dist/**',
       'callmap-ts/fixture/**',
       'callmap-ts/fixture-*/**',
-      'callmap-rb/test/fixture/**',
       'test/fixture-repos/**',
       '.claude/**',
       '.sandcastle/**',

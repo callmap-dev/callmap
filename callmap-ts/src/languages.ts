@@ -43,10 +43,4 @@ export const GO_FILES: LanguageFiles = {
   },
 };
 
-export const RUBY_FILES: LanguageFiles = {
-  name: 'Ruby',
-  distribution: 'callmap-rb',
-  claimsAnyOf: (inScope) => inScope.some((path) => path.endsWith('.rb')),
-};
-
-export const LANGUAGE_FILES: readonly LanguageFiles[] = [TYPESCRIPT_FILES, GO_FILES, RUBY_FILES];
+export const LANGUAGE_FILES: readonly LanguageFiles[] = [TYPESCRIPT_FILES, GO_FILES];

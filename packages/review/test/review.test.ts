@@ -151,8 +151,8 @@ describe('a review of several languages', () => {
     language,
     checker: { name: language, version: '1.0.0' },
   });
-  const E = 'lib/e.rb#e';
-  const F = 'lib/f.rb#f';
+  const E = 'lib/e.go#e';
+  const F = 'lib/f.go#f';
 
   it('reads the functions and the calls of each graph document in the list', () => {
     const review = reviewOf({
@@ -281,7 +281,7 @@ describe('the base places of a review', () => {
 
 describe('the call graphs of a review', () => {
   it('holds the functions, the calls and the open ends of every graph document of each side', () => {
-    const E = 'lib/e.rb#e';
+    const E = 'lib/e.go#e';
     const base = graph([fn(A, 'old'), fn(B)], [call(A, B)]);
     const branch = graph([fn(A, 'new'), fn(B)]);
     const second = { ...graph([fn(E)]), language: 'second' };

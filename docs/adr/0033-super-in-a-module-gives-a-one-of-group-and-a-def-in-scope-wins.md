@@ -1,5 +1,7 @@
 # `super` in a module gives a one-of group, and a def in scope wins
 
+> Superseded by ADR-0043. Callmap reads no Ruby, because Ruby has no type checker.
+
 The owner added 2 decisions to the Ruby spec on 2026-11-02, after the second review of the branch. This changes decisions 3 and 7 of ADR-0030.
 
 ## Decisions

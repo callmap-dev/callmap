@@ -71,21 +71,18 @@ describe('effectiveScope', () => {
     expect(leftOut('internal/orders/orders_test.go')).toBe(true);
     expect(leftOut('src/checkout.test.ts')).toBe(true);
     expect(leftOut('src/checkout.spec.tsx')).toBe(true);
-    expect(leftOut('app/models/order_spec.rb')).toBe(true);
-    expect(leftOut('lib/order_test.rb')).toBe(true);
   });
 
   it('leaves out every file under a test folder, also with no test suffix in its name', () => {
     expect(leftOut('src/__tests__/helpers.ts')).toBe(true);
     expect(leftOut('test/fixtures.ts')).toBe(true);
     expect(leftOut('pkg/tests/data.go')).toBe(true);
-    expect(leftOut('spec/support/factories.rb')).toBe(true);
+    expect(leftOut('spec/support/factories.ts')).toBe(true);
   });
 
   it('keeps the files that only look like a test file', () => {
     expect(leftOut('src/contest.ts')).toBe(false);
     expect(leftOut('src/latest/orders.go')).toBe(false);
-    expect(leftOut('lib/inspect.rb')).toBe(false);
   });
 
   it('does not let a glob of the user put a test file back', () => {
@@ -99,8 +96,6 @@ describe('effectiveScope', () => {
       '!**/*_test.go',
       '!**/*.test.*',
       '!**/*.spec.*',
-      '!**/*_spec.rb',
-      '!**/*_test.rb',
       '!**/__tests__/**',
       '!**/test/**',
       '!**/tests/**',
@@ -112,7 +107,6 @@ describe('effectiveScope', () => {
     expect(testGlobs).toEqual({
       go: ['**/*_test.go'],
       typescript: ['**/*.test.*', '**/*.spec.*'],
-      ruby: ['**/*_spec.rb', '**/*_test.rb'],
       'every language': ['**/__tests__/**', '**/test/**', '**/tests/**', '**/spec/**'],
     });
   });

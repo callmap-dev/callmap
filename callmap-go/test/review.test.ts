@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { reviewInputOfPage } from '@callmap/review-input';
 import type { ReviewInput } from '@callmap/review-input';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { featureBranchRepo, goRepo, rubyRepo } from '../../test/fixture-repo.ts';
+import { featureBranchRepo, goRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
 const MODULE = fileURLToPath(new URL('..', import.meta.url));
@@ -14,7 +14,6 @@ const SUITE = fileURLToPath(new URL('../../packages/conformance/src/cli.ts', imp
 
 const TYPESCRIPT_LINE =
   'callmap-go read only the Go files. Run callmap-ts review for the TypeScript files.';
-const RUBY_LINE = 'callmap-go read only the Go files. Run callmap-rb review for the Ruby files.';
 
 const OFFLINE_GO = {
   GOTOOLCHAIN: 'local',
@@ -118,13 +117,11 @@ describe('callmap-go review, from a go install of the checkout', () => {
     expect(finished.stderr).toBe(`${TYPESCRIPT_LINE}\n`);
   });
 
-  it('reads no file of a repo with no Go, and prints one line for each other language', () => {
+  it('reads no file of a repo with no Go, and prints one line that names callmap-ts', () => {
     const typescript = runCallmapGo(featureBranchRepo());
     expect(typescript.finished.status, typescript.finished.stderr).toBe(0);
     expect(typescript.finished.stderr).toBe(`${TYPESCRIPT_LINE}\n`);
     expect(reviewInputOf(typescript.out)).toMatchObject({ base: [], branch: [] });
-    const ruby = runCallmapGo(rubyRepo());
-    expect(ruby.finished.stderr).toBe(`${TYPESCRIPT_LINE}\n${RUBY_LINE}\n`);
   });
 
   it('prints no line for the files of another language that the scope leaves out', () => {

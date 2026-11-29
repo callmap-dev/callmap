@@ -5,15 +5,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reviewInputOfPage } from '@callmap/review-input';
 import { describe, expect, it } from 'vitest';
-import { commitFile, featureBranchRepo, git, goRepo, rubyRepo } from '../../test/fixture-repo.ts';
+import { commitFile, featureBranchRepo, git, goRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
 const CALLMAP_TS = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 
 const GO_LINE =
   'callmap-ts read only the TypeScript files. Run callmap-go review for the Go files.';
-const RUBY_LINE =
-  'callmap-ts read only the TypeScript files. Run callmap-rb review for the Ruby files.';
 
 interface Run {
   readonly finished: SpawnSyncReturns<string>;
@@ -50,13 +48,6 @@ describe('callmap-ts review', () => {
     const { finished, out } = runCallmapTs(goRepo());
     expect(finished.status).toBe(0);
     expect(finished.stderr).toBe(`${GO_LINE}\n`);
-    expect(languagesOf(out)).toEqual(['typescript', 'typescript']);
-  });
-
-  it('reads only the TypeScript files of a repo with Ruby, and prints one line that names callmap-rb', () => {
-    const { finished, out } = runCallmapTs(rubyRepo());
-    expect(finished.status).toBe(0);
-    expect(finished.stderr).toBe(`${RUBY_LINE}\n`);
     expect(languagesOf(out)).toEqual(['typescript', 'typescript']);
   });
 

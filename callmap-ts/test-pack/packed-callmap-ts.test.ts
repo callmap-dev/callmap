@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pageOfTemplate, reviewInputOfPage } from '@callmap/review-input';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { featureBranchRepo, goRepo, rubyRepo } from '../../test/fixture-repo.ts';
+import { featureBranchRepo, goRepo } from '../../test/fixture-repo.ts';
 import { reviewInputOfFile } from '../../packages/reader-page/test/review-input-file.ts';
 import { readerPageOf } from '../src/reader-page.ts';
 import { tempDir } from '../../test/temp-dir.ts';
@@ -101,11 +101,11 @@ describe('the packed callmap-ts', () => {
     );
   });
 
-  it('holds no Go source and no Ruby script', () => {
+  it('holds no Go source', () => {
     const repo = installedRepo();
-    expect(tarball.files.filter((path) => /\.(go|rb)$|go\.(mod|sum)$/.test(path))).toEqual([]);
+    expect(tarball.files.filter((path) => /\.go$|go\.(mod|sum)$/.test(path))).toEqual([]);
     for (const file of tarball.files.filter((path) => path.endsWith('.js')))
-      expect(installedFile(repo, file), file).not.toMatch(/extract-go|callmap-extract-go|read\.rb/);
+      expect(installedFile(repo, file), file).not.toMatch(/extract-go|callmap-extract-go/);
   });
 
   it('pins typescript at one exact version, and bundles everything else', () => {
@@ -138,18 +138,15 @@ describe('the packed callmap-ts', () => {
     );
   });
 
-  it('reads only the TypeScript files of a repo with Go and Ruby, and prints one line for each other language', () => {
-    for (const [repo, line] of [
-      [goRepo(), 'Run callmap-go review for the Go files.'],
-      [rubyRepo(), 'Run callmap-rb review for the Ruby files.'],
-    ] as const) {
-      const out = join(tempDir('callmap-ts-out-'), 'review.html');
-      const finished = npxCallmapTs(repo, out);
-      expect(finished.status).toBe(0);
-      expect(finished.stderr).toBe(`callmap-ts read only the TypeScript files. ${line}\n`);
-      expect(
-        reviewInputOfPage(readFileSync(out, 'utf8')).branch.map(({ language }) => language),
-      ).toEqual(['typescript']);
-    }
+  it('reads only the TypeScript files of a repo with Go, and prints one line that names callmap-go', () => {
+    const out = join(tempDir('callmap-ts-out-'), 'review.html');
+    const finished = npxCallmapTs(goRepo(), out);
+    expect(finished.status).toBe(0);
+    expect(finished.stderr).toBe(
+      'callmap-ts read only the TypeScript files. Run callmap-go review for the Go files.\n',
+    );
+    expect(
+      reviewInputOfPage(readFileSync(out, 'utf8')).branch.map(({ language }) => language),
+    ).toEqual(['typescript']);
   });
 });

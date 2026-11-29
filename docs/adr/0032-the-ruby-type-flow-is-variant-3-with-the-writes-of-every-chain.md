@@ -1,5 +1,7 @@
 # The Ruby type flow is variant 3, with the writes of every chain
 
+> Superseded by ADR-0043. Callmap reads no Ruby, because Ruby has no type checker.
+
 ADR-0027 decision 7 asks for a measurement of 3 variants of the local type flow, and then a choice of the owner. The owner chose variant 3 on issue #12 on 2026-10-30. The commit `99206f9` then changes the rule of an instance variable. This changes decision 7 of ADR-0027. The measurement is in `docs/research/2026-10-30-ruby-type-flow-on-mastodon/`.
 
 ## Decisions

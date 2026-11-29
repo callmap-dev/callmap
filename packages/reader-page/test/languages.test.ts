@@ -13,13 +13,6 @@ const regionOf = ({ window }: LoadedPage, name: string) =>
 
 describe.each([
   { file: 'go/review', language: 'go', checker: 'Go', rate: '85.7%', openEnd: 'gen.Log line 6' },
-  {
-    file: 'ruby/review',
-    language: 'ruby',
-    checker: 'Callmap Ruby rules',
-    rate: '83.3%',
-    openEnd: 'Ledger.total line 5',
-  },
 ] as const)('the page of the review input $file', ({ file, language, checker, rate, openEnd }) => {
   it('shows one resolution rate, next to the checker and its version', async () => {
     const name = `${checker} ${checkerVersionOf(language)}`;

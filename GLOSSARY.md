@@ -13,12 +13,8 @@ One named piece of code that can be called: a function, a method, or a construct
 _Avoid_: node, symbol, routine
 
 **Call**:
-An arrow from one function to a function it calls, proven by static rules: the type checker of the language, or Callmap's own rules for Ruby. The page draws a call with the colour token `--edge`. The Tokens artboard of the design gives that name, so the page keeps it. It is the only place where the page says "edge" for a call.
+An arrow from one function to a function it calls, proven by the type checker of the language. The page draws a call with the colour token `--edge`. The Tokens artboard of the design gives that name, so the page keeps it. It is the only place where the page says "edge" for a call.
 _Avoid_: edge, link, dependency
-
-**Direct call**:
-A Ruby call on `self`, with no receiver, on `super` or on a constant. The class chain of the caller, or the class of the constant, ties it with no type flow. A call on a value is not a direct call.
-_Avoid_: simple call, static call
 
 **Call graph**:
 Every function in scope, every call between them, and every open end.
@@ -33,7 +29,7 @@ The cause, from a fixed list, of why the language's tools cannot tie an open end
 _Avoid_: cause, error, why
 
 **Library call**:
-A call whose callee is code outside the repo, such as the standard library, a module, a gem or a framework. In Ruby, a call that the class chain passes to a framework class, and a call to a method that a framework macro makes, such as `has_many`, are library calls too. So is a call on a Ruby constant that does not resolve, when its first segment has 2 properties. No `class` or `module` body of its load unit has a segment of that name, and no Zeitwerk constant of the unit has one. When an alias on the path has a target that does not resolve, the rule reads the target in place of the alias. A first segment that resolves to a constant of the repo, directly or through an alias, gives an open end. In Go, a call through an interface of the repo that only library types implement is a library call too. The call graph does not hold a library call, and the resolution rate does not count it.
+A call whose callee is code outside the repo, such as the standard library, a module or a framework. In Go, a call through an interface of the repo that only library types implement is a library call too. The call graph does not hold a library call, and the resolution rate does not count it.
 _Avoid_: external call, vendor call, leaf
 
 **Workspace package**:
@@ -45,7 +41,7 @@ A package that an import of a file in scope names by its name and that resolves 
 _Avoid_: unresolved package, uninstalled dependency
 
 **One-of call**:
-One of several calls from one call site through an interface or a map of strategies, one to each implementation. In Ruby, a call on `self` in a module, `super` in a module with several includers and a call to an abstract method give one-of calls too. Only one of them runs.
+One of several calls from one call site through an interface or a map of strategies, one to each implementation. Only one of them runs.
 _Avoid_: maybe call, possible call
 
 **One-of group**:
@@ -83,7 +79,7 @@ The per-language program that reads the source code and emits the graph document
 _Avoid_: parser, analyzer, scanner
 
 **Distribution**:
-The Callmap that the package manager of one language installs: the npm package, the Go module or the gem. It reads only the files of its own language, so its user needs no tool of another language. A branch that changes 2 languages gives one reader page for each language. Every distribution writes its page with the same page code.
+The Callmap that the package manager of one language installs: the npm package or the Go module. It reads only the files of its own language, so its user needs no tool of another language. A branch that changes 2 languages gives one reader page for each language. Every distribution writes its page with the same page code.
 _Avoid_: library, port, edition
 
 **Graph document**:
@@ -107,7 +103,7 @@ The source texts of a review input as one text: the JSON of the branch sources a
 _Avoid_: compressed sources, source blob
 
 **Checker**:
-The tool of a language that proves the calls of a graph document, with its name and its full version, such as TypeScript 6.0.3. It is the tool that the extractor runs, not the tool that the repo under review installs. Ruby has no type checker, so its checker names Callmap's own Ruby rules and the Ruby that runs them. The page shows it next to the resolution rate. A page of a distribution shows one checker, the one of its language.
+The tool of a language that proves the calls of a graph document, with its name and its full version, such as TypeScript 6.0.3. It is the tool that the extractor runs, not the tool that the repo under review installs. The page shows it next to the resolution rate. A page of a distribution shows one checker, the one of its language.
 _Avoid_: compiler, type checker version, toolchain
 
 **Reference graph document**:
@@ -117,14 +113,6 @@ _Avoid_: reference graph document, for any document that an extractor emits toda
 **Scope**:
 The globs an extractor is run under, which limit which files enter its document, so a monorepo is read one subtree at a time. A glob that starts with `!` leaves out the files that it matches. The effective scope is the scope of the user with the test globs as `!` globs, unless `--tests` asks for the tests.
 _Avoid_: filter, include path, root
-
-**Load unit**:
-The Ruby code that loads together, so that its constants share one set of names: one Rails app, the folder of one `.gemspec`, or else the rest of the repo. A constant ties only to a class or a module of its own load unit. A class takes its methods from every body of that class in its load unit.
-_Avoid_: app, package, project
-
-**Alias**:
-A Ruby constant that a `class` body, a `module` body or the top level sets to a constant path, such as `Plan = Services::Plan`. The path resolves in the nesting of the assignment, and the rules follow a chain of aliases. A call on the alias ties as a call on its target does.
-_Avoid_: another name, synonym
 
 **Test file**:
 A file that a test glob of `@callmap/scope` matches. A test glob is a file-name rule, such as `*_test.go`, or a folder, such as `test/`. No walk reads a test file unless `--tests` asks for it.
@@ -213,7 +201,7 @@ The commit that a review compares the branch against: the merge base with the de
 _Avoid_: target, parent, main
 
 **Dependency file**:
-A file of the checkout that decides which code from outside the repo a language loads. The base cache of a distribution keys each entry on the dependency files of its language, so a change of a dependency file reads the base again. The dependency files of TypeScript are the lock files of npm, Yarn, pnpm and Bun, and every `tsconfig.json`, because each file reads the nearest `tsconfig.json` above it. The dependency files of Go are every `go.sum` and every `go.work.sum`, and the `go.work` at the repo root. Ruby has no dependency file, because its rules read only the source of the repo and load no gem.
+A file of the checkout that decides which code from outside the repo a language loads. The base cache of a distribution keys each entry on the dependency files of its language, so a change of a dependency file reads the base again. The dependency files of TypeScript are the lock files of npm, Yarn, pnpm and Bun, and every `tsconfig.json`, because each file reads the nearest `tsconfig.json` above it. The dependency files of Go are every `go.sum` and every `go.work.sum`, and the `go.work` at the repo root.
 _Avoid_: lock file, for a file of Go
 
 **Changed function**:

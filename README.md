@@ -2,7 +2,7 @@
 
 Callmap is a call graph reader for an engineer who still reads code.
 
-It reads a branch of a TypeScript, Go or Ruby repo and writes one HTML page for the code review. The page shows each function that the branch added, removed or changed, with its callers and its callees. Callmap uses no AI. The type checker of the language proves each call, so the same commits always give the same page.
+It reads a branch of a TypeScript or Go repo and writes one HTML page for the code review. The page shows each function that the branch added, removed or changed, with its callers and its callees. Callmap uses no AI. The type checker of the language proves each call, so the same commits always give the same page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/diff-view-dark.png">
@@ -17,17 +17,15 @@ Callmap has one distribution for each language. Each one reads only the files of
 | ------------------------- | ------------ | --------------------------------------------------------- | ------------------ |
 | TypeScript and JavaScript | `callmap-ts` | `npm install --global callmap-ts`, or `npx callmap-ts`    | Node 22.18 or later |
 | Go                        | `callmap-go` | `go install github.com/callmap-dev/callmap/callmap-go@latest` | `go` 1.26 or later |
-| Ruby                      | `callmap-rb` | `gem install callmap-rb`                                  | `ruby` 3.1 or later |
 
 Check out the branch, then run the review in its repo, for example:
 
 ```sh
 npx callmap-ts review
 callmap-go review
-callmap-rb review
 ```
 
-The page opens in the browser. If the branch also holds files of another language, the command prints one line that names the distribution for them. [callmap-ts](callmap-ts/README.md), [callmap-go](callmap-go/README.md) and [callmap-rb](callmap-rb/README.md) tell more about each one.
+The page opens in the browser. If the branch also holds files of another language, the command prints one line that names the distribution for them. [callmap-ts](callmap-ts/README.md) and [callmap-go](callmap-go/README.md) tell more about each one.
 
 The npm package `@callmap/cli` with the command `callmap` is deprecated. Use `callmap-ts` in its place.
 
@@ -47,7 +45,6 @@ The page is one file with no network access, so you can attach it to a pull requ
 | ------------------------- | -------------------------------------------- | -------------- | ------------------------------------- |
 | TypeScript and JavaScript | The TypeScript type checker                  | 96.7%          | The backend of a private app          |
 | Go                        | `go/types`                                   | 97.6%          | `go-gitea/gitea` without its tests    |
-| Ruby                      | [The Callmap Ruby rules](docs/ruby-rules.md) | 47.6%          | `mastodon/mastodon` without its tests |
 
 Callmap never guesses a call. A call that the checker cannot prove is an open end, and the page marks it at its call site. The page also shows the resolution rate of your branch and the checker that proved its calls. [The research folder](docs/research/) holds the measurements.
 
@@ -96,7 +93,6 @@ To use Callmap:
 
 - [The reader page](docs/reader-page.md) describes the views, the levels, the zoom and the keys.
 - [The review command](docs/review-command.md) describes the distributions, the base, the cache and the scope.
-- [The Callmap Ruby rules](docs/ruby-rules.md) tell how Callmap ties a Ruby call with no type checker.
 
 To change Callmap:
 

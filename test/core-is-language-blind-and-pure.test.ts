@@ -5,8 +5,8 @@
  *
  * The extractor of a distribution is the other side of that contract, so the guard reads it the
  * other way round: it is the one that reads a repo and the one that names a language. The guard
- * reads the TypeScript code of callmap-ts. The extractors of callmap-go and callmap-rb are Go and
- * Ruby, and their own tests hold them.
+ * reads the TypeScript code of callmap-ts. The extractor of callmap-go is Go, and its own tests hold
+ * it.
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -74,7 +74,7 @@ const importsIn = (name: string): ReadonlySet<string> =>
   importsUnder(join(PACKAGES_DIR, name, 'src'));
 
 const namesALanguage = (path: string): boolean =>
-  /'(typescript|javascript|go|ruby)'/.test(readFileSync(path, 'utf8'));
+  /'(typescript|javascript|go)'/.test(readFileSync(path, 'utf8'));
 
 const isNodeBuiltin = (specifier: string): boolean =>
   specifier.startsWith('node:') || builtinModules.includes(specifier.split('/')[0] ?? '');
