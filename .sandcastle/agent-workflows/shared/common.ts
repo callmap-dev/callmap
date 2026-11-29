@@ -83,10 +83,19 @@ export const writeText = (filename: string, value: string): void => {
   fs.writeFileSync(path.join(outputDir(), filename), value);
 };
 
+// AGENT_READ_TOKEN is a fine-grained token that can only read this public repo,
+// so the agent can run `gh issue view` and `gh pr view` but injected text cannot
+// make it write anything.
+const readOnlyGitHubToken = (): Record<string, string> => {
+  const token = process.env.AGENT_READ_TOKEN;
+  return token ? { GH_TOKEN: token } : {};
+};
+
 export const claudeAgent = () =>
   sandcastle.claudeCode(config.model, {
     env: {
       CLAUDE_CODE_OAUTH_TOKEN: required('CLAUDE_CODE_OAUTH_TOKEN'),
+      ...readOnlyGitHubToken(),
     },
   });
 

@@ -111,6 +111,7 @@ jobs:
         id: run
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          AGENT_READ_TOKEN: ${{ secrets.AGENT_READ_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
         run: |
           "$RUNNER_TEMP/base-tooling/.sandcastle/node_modules/.bin/tsx" "$RUNNER_TEMP/base-tooling/.sandcastle/agent-workflows/update-branch/update-branch.ts"

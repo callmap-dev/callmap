@@ -1,16 +1,8 @@
 import * as path from 'node:path';
 import * as sandcastle from '@ai-hero/sandcastle';
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox';
-import {
-  claudeAgent,
-  fail,
-  fetchIssueText,
-  gh,
-  required,
-  sh,
-  writeJson,
-  writeText,
-} from '../shared/common';
+import { claudeAgent, fail, fetchIssueText, gh, required, sh, writeJson } from '../shared/common';
+import { writePrBody } from '../shared/pr-body';
 import { config } from '../../sandcastle.config';
 
 const SPEC_NUMBER = required('SPEC_NUMBER');
@@ -68,18 +60,30 @@ const fetchOpenBlockers = (issueNumber: number): number[] => {
 
 const headSha = (): string => sh('git rev-parse HEAD').trim();
 
-const prBody = (done: Ticket[], skipped: SkippedTicket[], allDone: boolean): string => {
-  const lines = [
-    allDone ? `Closes #${SPEC_NUMBER}` : `Part of #${SPEC_NUMBER}`,
+const closingLines = (done: Ticket[], allDone: boolean): string[] => [
+  allDone ? `Closes #${SPEC_NUMBER}` : `Part of #${SPEC_NUMBER}`,
+  ...done.map((ticket) => `Closes #${ticket.number}`),
+];
+
+const skippedSection = (skipped: SkippedTicket[]): string =>
+  skipped.length === 0
+    ? ''
+    : [
+        'Tickets that this run did not build:',
+        '',
+        ...skipped.map((ticket) => `- #${ticket.number} ${ticket.title}: ${ticket.reason}`),
+      ].join('\n');
+
+const issuesForPrBody = (specContext: string, done: Ticket[]): string =>
+  [
+    `The spec, #${SPEC_NUMBER}:`,
     '',
-    ...done.map((ticket) => `Closes #${ticket.number}`),
-  ];
-  if (skipped.length > 0) {
-    lines.push('', 'Tickets that this run did not build:', '');
-    lines.push(...skipped.map((ticket) => `- #${ticket.number} ${ticket.title}: ${ticket.reason}`));
-  }
-  return lines.join('\n') + '\n';
-};
+    specContext,
+    '',
+    'The tickets of the spec that the branch builds:',
+    '',
+    ...done.map((ticket) => `- #${ticket.number} ${ticket.title}`),
+  ].join('\n');
 
 try {
   const specContext = fetchIssueText(SPEC_NUMBER) || `Issue #${SPEC_NUMBER}: ${SPEC_TITLE}`;
@@ -169,7 +173,6 @@ try {
     done: done.map(({ number, title }) => ({ number, title })),
     skipped,
   });
-  writeText('pr-body.md', prBody(done, skipped, skipped.length === 0));
 
   if (done.length === 0) {
     fail(
@@ -178,6 +181,14 @@ try {
         .join(' ')}`,
     );
   }
+
+  await writePrBody({
+    name: `implement-spec-#${SPEC_NUMBER}-pr-body`,
+    branch: BRANCH,
+    closingLines: closingLines(done, skipped.length === 0),
+    issues: issuesForPrBody(specContext, done),
+    trailer: skippedSection(skipped),
+  });
 
   console.log(`Built ${done.length} ticket(s), skipped ${skipped.length} ticket(s).`);
 } catch (error) {
