@@ -4,6 +4,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import type { UnpackedReviewInput } from '@callmap/review-input';
+import { LANGUAGES, languageOf } from '@callmap/scope';
+import type { Language } from '@callmap/scope';
 import { canonicalJsonOf } from './canonical-json.ts';
 import {
   ANOTHER_COMMAND,
@@ -32,22 +34,27 @@ interface Distribution {
   readonly filesOfTheLanguage: Files;
 }
 
-const DISTRIBUTIONS: Readonly<Record<string, Distribution>> = {
+type OwnRules = Pick<Distribution, 'ownFlagsInUsage' | 'filesOfTheLanguage'>;
+
+const OWN_RULES: Readonly<Record<string, OwnRules>> = {
   go: {
-    command: 'callmap-go',
     ownFlagsInUsage: '',
-    languageName: 'Go',
     filesOfTheLanguage: {
       'go.mod': 'module example.com/another\n\ngo 1.22\n',
       'main.go': 'package main\n\nfunc main() {}\n',
     },
   },
   typescript: {
-    command: 'callmap-ts',
     ownFlagsInUsage: ' [--tsconfig <file>]',
-    languageName: 'TypeScript',
     filesOfTheLanguage: { 'total.ts': 'export const total = (): number => 1;\n' },
   },
+};
+
+const distributionOfLanguage = (language: Language): Distribution => {
+  const own = OWN_RULES[language.language];
+  if (own === undefined)
+    throw new Error(`the contract cases know no distribution of the language ${language.language}`);
+  return { command: language.command, languageName: language.name, ...own };
 };
 
 export interface CaseSettings {
@@ -63,19 +70,14 @@ interface CaseWork {
   readonly baseCache: string;
 }
 
-const distributionOf = (language: string): Distribution => {
-  const distribution = DISTRIBUTIONS[language];
-  if (distribution === undefined) throw new Error(`no distribution reads the language ${language}`);
-  return distribution;
-};
+const distributionOf = (language: string): Distribution =>
+  distributionOfLanguage(languageOf(language));
 
 const anotherDistributionOf = (language: string): Distribution => {
-  const [another] = Object.entries(DISTRIBUTIONS)
-    .filter(([other]) => other !== language)
-    .map(([, distribution]) => distribution);
+  const another = LANGUAGES.find((other) => other.language !== language);
   if (another === undefined)
     throw new Error(`no distribution reads a language other than ${language}`);
-  return another;
+  return distributionOfLanguage(another);
 };
 
 const entryCountOf = (folder: string): number => readdirSync(folder, { recursive: true }).length;

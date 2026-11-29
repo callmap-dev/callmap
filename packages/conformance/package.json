@@ -6,6 +6,7 @@
   "type": "module",
   "dependencies": {
     "@callmap/graph-document": "*",
-    "@callmap/review-input": "*"
+    "@callmap/review-input": "*",
+    "@callmap/scope": "*"
   }
 }
