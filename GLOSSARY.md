@@ -235,8 +235,12 @@ The 3 things that a release of a distribution from version 1.0 does not break wi
 _Avoid_: public API, contract, for the 3 things together
 
 **Conformance suite**:
-The check that a distribution gives the right review input. It runs the review command of the distribution on each fixture repo of its language. It unpacks the sources, masks the values that change from one machine to the next, and compares the result with the expected review input as JSON values.
+The check that a distribution gives the right review input. It runs the review command of the distribution on each fixture repo of its language. It unpacks the sources, masks the values that change from one machine to the next, and compares the result with the expected review input as JSON values. It also runs each contract case against the review command of the distribution.
 _Avoid_: golden test, snapshot test
+
+**Contract case**:
+One check of the conformance suite that a distribution follows a rule of the command contract. It holds a repo with a git state, the arguments of the review command, and the exit code, the line on standard output and the message on standard error that the rule gives. One contract case serves every distribution.
+_Avoid_: CLI test, scenario
 
 **Fixture repo**:
 A small repo that a test reads from disk. A fixture repo of the conformance suite holds the files of the base, the files of the branch and the expected review input, for one language and one case. The suite makes a repo with git history from it, with one commit for each side.
