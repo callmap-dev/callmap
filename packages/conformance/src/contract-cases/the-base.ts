@@ -1,11 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { UnpackedReviewInput } from '@callmap/review-input';
-import { PAGE, REVIEW_ARGS } from '../contract-case.ts';
+import {
+  REVIEW_INPUT_AS_IN_THE_FIXTURE,
+  reviewCaseOf,
+  withUncommittedMark,
+} from '../contract-case.ts';
 import type { ContractCase } from '../contract-case.ts';
 import { commitFile, git } from '../fixture-repo.ts';
-
-const REVIEW_INPUT_AS_IN_THE_FIXTURE = (input: UnpackedReviewInput): UnpackedReviewInput => input;
 
 const withBaseName =
   (baseName: string) =>
@@ -13,11 +15,6 @@ const withBaseName =
     ...input,
     checkout: { ...input.checkout, baseName },
   });
-
-const withUncommittedMark = (input: UnpackedReviewInput): UnpackedReviewInput => ({
-  ...input,
-  checkout: { ...input.checkout, uncommitted: true },
-});
 
 const withNoBranch = (input: UnpackedReviewInput): UnpackedReviewInput => ({
   ...input,
@@ -37,15 +34,7 @@ const reviewOf = (
   rule: string,
   gitSteps: (repo: string) => void,
   reviewInput: (input: UnpackedReviewInput) => UnpackedReviewInput,
-): ContractCase => ({
-  rule: `the base: ${rule}`,
-  gitSteps,
-  args: REVIEW_ARGS,
-  exitCode: 0,
-  stdout: `${PAGE}\n`,
-  stderr: '',
-  reviewInput,
-});
+): ContractCase => reviewCaseOf(`the base: ${rule}`, gitSteps, [], reviewInput);
 
 const NOTES = 'notes.txt';
 

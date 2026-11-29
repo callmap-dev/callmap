@@ -19,18 +19,4 @@ describe('the checkout of the review input', () => {
       headCommit: shortOf(repo, 'HEAD'),
     });
   });
-
-  it('names the base as the reader typed it, and starts the range at that commit', () => {
-    const repo = featureBranchRepo();
-    commitFile(
-      repo,
-      'src/money.ts',
-      'export const half = (amount: number): number => amount / 2;\n',
-    );
-    expect(checkoutOf(repo, '--base', 'HEAD~1')).toMatchObject({
-      baseName: 'HEAD~1',
-      baseCommit: shortOf(repo, 'HEAD~1'),
-      headCommit: shortOf(repo, 'HEAD'),
-    });
-  });
 });

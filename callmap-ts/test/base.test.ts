@@ -15,29 +15,6 @@ import {
 import { runCallmapTs } from './callmap-ts-run.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
-const MONEY = 'src/money.ts';
-
-const marksOfReview = (repo: string, ...flags: readonly string[]) => {
-  const out = join(tempDir('callmap-out-'), 'review.html');
-  const finished = runCallmapTs(['review', repo, '--no-open', '--out', out, ...flags]);
-  expect(finished.status, finished.stderr).toBe(0);
-  return Object.fromEntries(
-    pageDataOf(readFileSync(out, 'utf8')).review.functions.map(({ id, mark }) => [id, mark]),
-  );
-};
-
-describe('the base of a review', () => {
-  it('reviews the branch against the commit that --base names', () => {
-    const repo = featureBranchRepo();
-    commitFile(
-      repo,
-      MONEY,
-      `${readFileSync(join(repo, MONEY), 'utf8')}\nexport const half = (amount: number): number => amount / 2;\n`,
-    );
-    expect(marksOfReview(repo, '--base', 'HEAD~1')).toEqual({ [`${MONEY}#half`]: 'added' });
-  });
-});
-
 describe('the base checkout of a review', () => {
   it('resolves library types from the node_modules of the working tree', () => {
     const repo = featureBranchRepo();

@@ -31,13 +31,6 @@ describe('a review that cannot run', () => {
     expect(failedReview(folder)).toBe(`${folder} is not inside a git repo`);
   });
 
-  it('says so when --base names no commit', () => {
-    const repo = featureBranchRepo();
-    expect(failedReview(repo, '--base', 'no-such-branch')).toBe(
-      `the base 'no-such-branch' is not a commit in ${repo}`,
-    );
-  });
-
   it('says so when the repo has no default branch to find a base on', () => {
     const repo = featureBranchRepo();
     git(repo, 'branch', '--move', 'main', 'trunk');

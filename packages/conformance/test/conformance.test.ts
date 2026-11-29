@@ -15,6 +15,7 @@ const ALWAYS_THE_FIXTURE_REVIEW = new Set([
   'the base: the merge base of HEAD and the base branch, not the tip of the base branch',
   'the base: main comes before master',
   'the base: a change to a file outside the scope leaves the uncommitted mark off',
+  'the scope: with no --tests, a test file stays out of the scope',
 ]);
 
 type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };

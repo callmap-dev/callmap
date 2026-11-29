@@ -15,3 +15,26 @@ export interface ContractCase {
 }
 
 export const REVIEW_ARGS: readonly string[] = ['review', REPO, '--no-open', '--out', PAGE];
+
+export const REVIEW_INPUT_AS_IN_THE_FIXTURE = (input: UnpackedReviewInput): UnpackedReviewInput =>
+  input;
+
+export const withUncommittedMark = (input: UnpackedReviewInput): UnpackedReviewInput => ({
+  ...input,
+  checkout: { ...input.checkout, uncommitted: true },
+});
+
+export const reviewCaseOf = (
+  rule: string,
+  gitSteps: (repo: string) => void,
+  flags: readonly string[],
+  reviewInput: (input: UnpackedReviewInput) => UnpackedReviewInput,
+): ContractCase => ({
+  rule,
+  gitSteps,
+  args: [...REVIEW_ARGS, ...flags],
+  exitCode: 0,
+  stdout: `${PAGE}\n`,
+  stderr: '',
+  reviewInput,
+});
