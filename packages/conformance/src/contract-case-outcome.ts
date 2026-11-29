@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import type { SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -14,7 +15,8 @@ import {
   PAGE_FROM_THE_CURRENT_FOLDER,
   REPO,
 } from './contract-case.ts';
-import type { ContractCase, Files } from './contract-case.ts';
+import type { ContractCase, EarlierReview, Files } from './contract-case.ts';
+import { filesIn } from './files-in.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
 import { lineDiffOf } from './line-diff.ts';
 import { maskedReviewInputOfPage } from './masked-review-input.ts';
@@ -58,6 +60,7 @@ interface CaseWork {
   readonly repo: string;
   readonly page: string;
   readonly cacheHome: string;
+  readonly baseCache: string;
 }
 
 const distributionOf = (language: string): Distribution => {
@@ -133,28 +136,75 @@ const reviewInputDifferenceOf = async (
   return expected === actual ? [] : [`the review input:\n${lineDiffOf(expected, actual)}`];
 };
 
+const reviewOf = (
+  settings: CaseSettings,
+  args: readonly string[],
+  work: CaseWork,
+): SpawnSyncReturns<string> => {
+  const [program = '', ...programArgs] = settings.reviewCommand;
+  const finished = spawnSync(program, [...programArgs, ...argumentsOf(args, work)], {
+    encoding: 'utf8',
+    env: { ...process.env, XDG_CACHE_HOME: work.cacheHome },
+  });
+  if (finished.error !== undefined) throw finished.error;
+  return finished;
+};
+
+const baseCacheDifferenceOf = (
+  what: string,
+  expectedCount: number | undefined,
+  work: CaseWork,
+): readonly string[] => {
+  if (expectedCount === undefined) return [];
+  const files = filesIn(work.baseCache);
+  return files.length === expectedCount
+    ? []
+    : [
+        `${what}: expected ${String(expectedCount)} entries in the base cache, got ${JSON.stringify(files)}`,
+      ];
+};
+
+const earlierReviewDifferenceOf = (
+  settings: CaseSettings,
+  earlierReview: EarlierReview | undefined,
+  work: CaseWork,
+): readonly string[] => {
+  if (earlierReview === undefined) return [];
+  const finished = reviewOf(settings, earlierReview.args, work);
+  if (finished.status !== 0)
+    return [
+      `the earlier review: exited with ${String(finished.status)}: ${JSON.stringify(finished.stderr)}`,
+    ];
+  const difference = baseCacheDifferenceOf(
+    'the earlier review',
+    earlierReview.baseCacheEntries,
+    work,
+  );
+  if (difference.length === 0) earlierReview.baseCacheSteps(work.baseCache);
+  return difference;
+};
+
 export const contractCaseDifferenceOf = async (
   settings: CaseSettings,
   contractCase: ContractCase,
 ): Promise<readonly string[]> => {
+  const distribution = distributionOf(settings.language);
   const folder = realpathSync(mkdtempSync(join(tmpdir(), 'callmap-contract-case-')));
+  const cacheHome = join(folder, 'cache');
   const work: CaseWork = {
     repo: join(folder, 'repo'),
     page: join(folder, 'review.html'),
-    cacheHome: join(folder, 'cache'),
+    cacheHome,
+    baseCache: join(cacheHome, distribution.command),
   };
   try {
     const fixture = smallestFixtureOf(settings.fixtures, settings.language);
-    const distribution = distributionOf(settings.language);
     const another = anotherDistributionOf(settings.language);
     fixtureRepoAt(work.repo, fixture);
     contractCase.gitSteps(work.repo, another.filesOfTheLanguage);
-    const [program = '', ...programArgs] = settings.reviewCommand;
-    const finished = spawnSync(program, [...programArgs, ...argumentsOf(contractCase.args, work)], {
-      encoding: 'utf8',
-      env: { ...process.env, XDG_CACHE_HOME: work.cacheHome },
-    });
-    if (finished.error !== undefined) throw finished.error;
+    const earlierDifference = earlierReviewDifferenceOf(settings, contractCase.earlierReview, work);
+    if (earlierDifference.length > 0) return earlierDifference;
+    const finished = reviewOf(settings, contractCase.args, work);
     return [
       ...textDifferenceOf('the exit code', String(contractCase.exitCode), String(finished.status)),
       ...textDifferenceOf(
@@ -168,6 +218,7 @@ export const contractCaseDifferenceOf = async (
         maskedTextOf(finished.stderr, work, distribution),
       ),
       ...(await reviewInputDifferenceOf(contractCase, fixture, work)),
+      ...baseCacheDifferenceOf('the base cache', contractCase.baseCacheEntries, work),
     ];
   } finally {
     rmSync(folder, { recursive: true, force: true });

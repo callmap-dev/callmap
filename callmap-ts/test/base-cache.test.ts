@@ -67,13 +67,10 @@ const emptyEveryBase = (cacheHome: string): void => {
 };
 
 describe('the base cache of a review', () => {
-  it('reads the base of a second review from the cache, and writes the same page', () => {
+  it('reads the base of a second review from the cache', () => {
     const repo = featureBranchRepo();
     const cacheHome = newCacheHome();
-    const first = reviewHtml(cacheHome, repo);
-    expect(entriesOf(cacheHome)).toHaveLength(1);
-    expect(reviewHtml(cacheHome, repo)).toBe(first);
-
+    reviewHtml(cacheHome, repo);
     emptyEveryBase(cacheHome);
     expect(Object.values(marksOf(reviewHtml(cacheHome, repo)))).not.toContain('removed');
   });
@@ -135,12 +132,9 @@ describe('the base cache of a review', () => {
     expect(marksOf(reviewHtml(cacheHome, repo, '--base', 'HEAD'))).toEqual({});
   });
 
-  it('reads the base again with --no-cache, and does not write the cache', () => {
+  it('reads the base again with --no-cache, and does not write over an entry', () => {
     const repo = featureBranchRepo();
     const cacheHome = newCacheHome();
-    reviewHtml(cacheHome, repo, '--no-cache');
-    expect(entriesOf(cacheHome)).toEqual([]);
-
     reviewHtml(cacheHome, repo);
     emptyEveryBase(cacheHome);
     expect(marksOf(reviewHtml(cacheHome, repo, '--no-cache'))).toMatchObject(BRANCH_CHANGES);
@@ -168,17 +162,6 @@ describe('the base cache of a review', () => {
     expect(kept).not.toContain('older-00.json');
     expect(kept).not.toContain('older-01.json');
     expect(kept).toContain('older-02.json');
-  });
-
-  it.each([
-    ['is not JSON', '{ "language": '],
-    ['is not a graph document', '{ "language": "typescript" }'],
-  ])('reads the base again when a cache file %s', (_, text) => {
-    const repo = featureBranchRepo();
-    const cacheHome = newCacheHome();
-    const first = reviewHtml(cacheHome, repo);
-    for (const entry of entriesOf(cacheHome)) writeFileSync(entry, text);
-    expect(reviewHtml(cacheHome, repo)).toBe(first);
   });
 
   it('lives under ~/.cache/callmap-ts when XDG_CACHE_HOME is not set', () => {

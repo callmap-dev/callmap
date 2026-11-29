@@ -32,6 +32,8 @@ The arguments and the expected texts use 8 placeholders:
 
 A case with an exit code other than 0 also checks that the review command wrote no page.
 
+A case of the base cache can run an earlier review of the same repo with the same cache home before its own review. The base cache is the folder of the distribution in the cache home, such as `callmap-go` for `callmap-go`. The suite checks the count of entries in the base cache after the earlier review. Then the case runs its steps on the base cache, for example to break each entry. The case can also give the count of entries in the base cache after its own review. The cases do not read or write the cache home of the user.
+
 The line of a case in the output of the suite is its rule, such as `ok the base: main comes before master`.
 
 ## Run the suite

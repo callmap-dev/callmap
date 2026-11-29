@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, globSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, globSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,10 @@ const ALWAYS_THE_FIXTURE_REVIEW = new Set([
   'the base: the merge base of HEAD and the base branch, not the tip of the base branch',
   'the base: main comes before master',
   'the base: a change to a file outside the scope leaves the uncommitted mark off',
+  'the base cache: a second review of the same base gives the same review input',
+  'the base cache: an entry that is not JSON is a miss, and the review reads the base again',
+  'the base cache: an entry that is not a graph document is a miss, and the review reads the base again',
+  'the base cache: --no-cache writes nothing to the cache home',
   'the scope: with no --tests, a test file stays out of the scope',
   'the walk rules: the walk skips a folder named node_modules, also when git tracks its files',
   'the walk rules: the walk skips a folder named vendor, also when git tracks its files',
@@ -29,6 +33,21 @@ type JsonObject = { readonly [key: string]: Json };
 
 const runSuite = (...args: readonly string[]) =>
   spawnSync(process.execPath, [SUITE, ...args], { encoding: 'utf8' });
+
+const runSuiteWithHome = (home: string, ...args: readonly string[]) => {
+  const { XDG_CACHE_HOME: _, ...environment } = process.env;
+  return spawnSync(process.execPath, [SUITE, ...args], {
+    encoding: 'utf8',
+    env: { ...environment, HOME: home },
+  });
+};
+
+const verdictsOf = (stdout: string): readonly string[] =>
+  stdout.split('\n').filter((line) => /^(ok|FAIL) /.test(line));
+
+const BASE_CACHE_RULES = contractCasesOf('go')
+  .map(({ rule }) => rule)
+  .filter((rule) => rule.startsWith('the base cache: '));
 
 const firstLineOf = (text: string): string => text.split('\n')[0] ?? '';
 
@@ -155,8 +174,7 @@ describe('the conformance suite', () => {
 
   it('runs the contract cases after the fixture repos, and fails when a case fails', () => {
     const finished = runSuite('--language', 'go', ...replayedReviewOf(expectedGoInput()));
-    const verdicts = finished.stdout.split('\n').filter((line) => /^(ok|FAIL) /.test(line));
-    expect(verdicts).toEqual([
+    expect(verdictsOf(finished.stdout)).toEqual([
       'ok go/review',
       ...contractCasesOf('go').map(({ rule }) =>
         ALWAYS_THE_FIXTURE_REVIEW.has(rule) ? `ok ${rule}` : `FAIL ${rule}`,
@@ -192,6 +210,58 @@ describe('the conformance suite', () => {
       ].join('\n'),
     );
     expect(finished.status).toBe(1);
+  }, 60_000);
+});
+
+describe('the contract cases of the base cache', () => {
+  it('run the review command with a cache home in a temporary folder, not in the cache home of the user', () => {
+    const home = tempDir('callmap-home-');
+    const finished = runSuiteWithHome(
+      home,
+      '--language',
+      'go',
+      ...replayedReviewOf(expectedGoInput()),
+    );
+    expect(verdictsOf(finished.stdout)).toEqual(
+      expect.arrayContaining(BASE_CACHE_RULES.map((rule) => `ok ${rule}`)),
+    );
+    expect(readdirSync(home)).toEqual([]);
+  }, 60_000);
+
+  it('fail when the earlier review leaves no entry in the base cache', () => {
+    const finished = runSuite(
+      '--language',
+      'go',
+      ...replayedReviewOf(expectedGoInput()),
+      '--no-cache',
+    );
+    expect(verdictsOf(finished.stdout)).toEqual(
+      expect.arrayContaining([
+        'FAIL the base cache: a second review of the same base gives the same review input',
+        'ok the base cache: --no-cache writes nothing to the cache home',
+      ]),
+    );
+    expect(finished.stdout).toContain(
+      [
+        'FAIL the base cache: an entry that is not JSON is a miss, and the review reads the base again',
+        'the earlier review: expected 1 entries in the base cache, got []',
+      ].join('\n'),
+    );
+  }, 60_000);
+
+  it('fail when the review command writes to the base cache with --no-cache', () => {
+    const finished = runSuite(
+      '--language',
+      'go',
+      ...replayedReviewOf(expectedGoInput()),
+      '--cache-also-with-no-cache',
+    );
+    expect(finished.stdout).toContain(
+      [
+        'FAIL the base cache: --no-cache writes nothing to the cache home',
+        'the base cache: expected 0 entries in the base cache, got ["base.json"]',
+      ].join('\n'),
+    );
   }, 60_000);
 });
 

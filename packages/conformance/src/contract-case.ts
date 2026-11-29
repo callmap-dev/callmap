@@ -13,17 +13,28 @@ export const ANOTHER_LANGUAGE = '<another language>';
 /** The files of a repo by their repo-relative paths, with their texts. */
 export type Files = Readonly<Record<string, string>>;
 
+/** A review of the same repo with the same cache home, before the review of the case. */
+export interface EarlierReview {
+  readonly args: readonly string[];
+  readonly baseCacheEntries: number;
+  /** The steps get the folder of the base cache of the distribution in the cache home. */
+  readonly baseCacheSteps: (baseCache: string) => void;
+}
+
 export interface ContractCase {
   readonly rule: string;
   /** The one language whose distribution has the rule. With no language, every distribution has it. */
   readonly language?: string;
   /** The steps get files that hold the language of another distribution, for the cases that need them. */
   readonly gitSteps: (repo: string, filesOfAnotherLanguage: Files) => void;
+  readonly earlierReview?: EarlierReview;
   readonly args: readonly string[];
   readonly exitCode: number;
   readonly stdout: string;
   readonly stderr: string;
   readonly reviewInput?: (fixtureReviewInput: UnpackedReviewInput) => UnpackedReviewInput;
+  /** The count of files in the base cache of the distribution after the review of the case. */
+  readonly baseCacheEntries?: number;
 }
 
 export const REVIEW_ARGS: readonly string[] = ['review', REPO, '--no-open', '--out', PAGE];
