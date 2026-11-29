@@ -16,7 +16,7 @@ import {
 } from './box-sizes.ts';
 import { arrowKeyOf, chipMarkOf, lineLabelOf, markCountsOf } from './scene.ts';
 import type { FunctionBox, LevelBox, Scene, SceneBox, SceneFrame, SceneLine } from './scene.ts';
-import { choiceKeyOf } from './view.ts';
+import { choiceTextOf } from './view.ts';
 import type { Choice, View } from './view.ts';
 
 // The page build replaces this name with the source of elkjs/lib/elk-worker.min.js.
@@ -372,9 +372,6 @@ export interface ViewLayouts {
   readonly whileBusy: (work: () => Promise<void>) => Promise<void>;
   readonly idle: () => Promise<void>;
 }
-
-const choiceTextOf = (choice: Choice | undefined): string =>
-  choice === undefined ? '' : choiceKeyOf(choice);
 
 export const viewLayoutsOf = (graph: HTMLElement): ViewLayouts => {
   const kept = new Map<View, Map<string, Promise<Laid>>>();

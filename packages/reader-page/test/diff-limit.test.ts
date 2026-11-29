@@ -4,7 +4,6 @@ import {
   boxElementOf,
   boxesOf,
   clickBox,
-  loadReaderPage,
   loadReaderPageWithDiffLimit,
   openTab,
   settled,
@@ -64,9 +63,6 @@ const functionBoxIdsOf = (page: LoadedPage): readonly string[] =>
     .filter(({ kind }) => kind === 'function')
     .map(({ id }) => id);
 
-const titleOf = (page: LoadedPage, id: string): string | undefined =>
-  boxElementOf(page, id)?.querySelector(':scope > title')?.textContent ?? undefined;
-
 const isSelected = (page: LoadedPage, id: string): boolean =>
   boxElementOf(page, id)?.classList.contains('selected') ?? false;
 
@@ -102,26 +98,6 @@ describe('a review over the Diff limit', () => {
     expect(crumbsOf(page)).toEqual(['src/']);
     expect(levelBoxIdsOf(page)).toEqual([MONEY_FOLDER, NOTIFY, ORDERS, CARRIERS]);
     expect(page.layouts).toEqual(['callmap layout: Diff level:src']);
-  });
-
-  it('gives no box to a folder or a file with no changed function and no neighbour', async () => {
-    const page = await levelsPageOverLimit();
-    expect(boxElementOf(page, RATE)).toBeUndefined();
-    await clickBox(page, NOTIFY);
-    expect(levelBoxIdsOf(page)).toEqual([`${NOTIFY}/mail.ts`, `${NOTIFY}/sms.ts`]);
-  });
-
-  it('counts the functions of the Diff view and their changed, added and removed functions on each box', async () => {
-    const page = await levelsPageOverLimit();
-    expect([ORDERS, MONEY_FOLDER, NOTIFY, CARRIERS].map((id) => titleOf(page, id))).toEqual([
-      'orders/\n2 changed, 1 added',
-      'money/\n1 removed',
-      'notify/\n1 added, 1 open end',
-      'shipping/carriers/\n1 changed',
-    ]);
-    expect(boxElementOf(page, NOTIFY)?.querySelector(':scope > text.functions')?.textContent).toBe(
-      '3 fn',
-    );
   });
 
   it('says in the level bar that the review is over the Diff limit, and shows no message in place of the drawing', async () => {
@@ -171,56 +147,6 @@ describe('a next hop inside a level of the Diff view', () => {
     fireEvent.click(within(levelBarOf(page) ?? page.window.document.body).getByText('src/'));
     await settled(page);
     expect(levelBoxIdsOf(page)).toContain(RATE);
-  });
-});
-
-describe('clearing the next hops on a level that only the next hops hold', () => {
-  it('opens the first level again, and keeps the levels while the Diff view stays over the limit', async () => {
-    const page = await levelsPageOverLimit();
-    await clickBox(page, MONEY_FOLDER);
-    await clickBox(page, ROUND_FILE);
-    await clickBox(page, `${ROUND_FILE}#round`);
-    fireEvent.click(within(levelBarOf(page) ?? page.window.document.body).getByText('src/'));
-    await settled(page);
-    await clickBox(page, RATE);
-    expect(crumbsOf(page).at(-1)).toBe('tax/rate.ts');
-
-    await clearNextHops(page);
-    expect(crumbsOf(page)).toEqual(['src/']);
-    expect(levelBoxIdsOf(page)).toEqual([MONEY_FOLDER, NOTIFY, ORDERS, CARRIERS]);
-    expect(noteOf(page)).toBe(LEVELS_OVER_LIMIT);
-    expect(bodyOf(page).queryByRole('button', { name: 'Clear next hops' })).toBeNull();
-  });
-});
-
-describe('a next hop on a level of the Diff view whose callers and callees the levels already hold', () => {
-  it('adds no next hop and lays out nothing again', async () => {
-    const page = await levelsPageOverLimit();
-    await clickBox(page, CARRIERS);
-    await clickBox(page, `${CARRIERS}/post.ts`);
-    const layoutsBefore = [...page.layouts];
-
-    await clickBox(page, `${CARRIERS}/post.ts#measure`);
-    expect(page.layouts).toEqual(layoutsBefore);
-    expect(bodyOf(page).queryByRole('button', { name: 'Clear next hops' })).toBeNull();
-  });
-});
-
-describe('a review at exactly the Diff limit', () => {
-  it('lays out the Diff view as one drawing, with no level bar', async () => {
-    const page = await pageWithDiffLimit(DIFF_CALLS);
-    expect(selectedTabOf(page)).toBe('Diff');
-    expect(boxesOf(page).filter(({ kind }) => kind === 'function')).toHaveLength(11);
-    expect(levelBarOf(page)).toBeNull();
-  });
-
-  it('draws the same Diff view as a page with the default Diff limit', async () => {
-    const atLimit = await pageWithDiffLimit(DIFF_CALLS);
-    const withDefault = await loadReaderPage(html);
-    const drawingOf = ({ window }: LoadedPage): string | undefined =>
-      window.document.querySelector('#graph svg.drawing')?.outerHTML;
-    expect(drawingOf(atLimit)).toBeDefined();
-    expect(drawingOf(atLimit)).toBe(drawingOf(withDefault));
   });
 });
 

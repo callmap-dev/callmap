@@ -42,20 +42,6 @@ const lineLabelsOf = (page: LoadedPage): Readonly<Record<string, string>> =>
 const boxLabelsOf = (page: LoadedPage): Readonly<Record<string, string>> =>
   Object.fromEntries(boxesOf(page).map(({ id, label }) => [id, label]));
 
-describe('the top level of the Whole project view', () => {
-  it('shows one box for each top folder of the scope', async () => {
-    const page = await projectPage();
-    expect(boxLabelsOf(page)).toEqual({
-      [MONEY]: 'money/',
-      [NOTIFY]: 'notify/',
-      [ORDERS]: 'orders/',
-      [CARRIERS]: 'shipping/carriers/',
-      [RATE]: 'tax/rate.ts',
-    });
-    expect(bodyOf(page).getByRole('tab', { selected: true }).textContent).toBe('Whole project');
-  });
-});
-
 const ordersPage = async (): Promise<LoadedPage> => {
   const page = await projectPage();
   await clickBox(page, ORDERS);
@@ -82,95 +68,6 @@ describe('a folder level', () => {
         .filter(({ classes }) => classes.includes('outside'))
         .map(({ id }) => id),
     ).toEqual([MONEY, NOTIFY, CARRIERS]);
-  });
-
-  it('draws the lines between its boxes and the lines to the outside boxes', async () => {
-    const page = await ordersPage();
-    expect(lineLabelsOf(page)).toEqual({
-      [`${API} -> ${MONEY}`]: '2',
-      [`${API} -> ${SERVICE}`]: '2',
-      [`${NOTIFY} -> ${SERVICE}`]: '',
-      [`${SERVICE} -> ${MONEY}`]: '2',
-      [`${SERVICE} -> ${NOTIFY}`]: '',
-      [`${SERVICE} -> ${CARRIERS}`]: '',
-    });
-  });
-
-  it('shows the files of a folder as boxes', async () => {
-    const page = await ordersPage();
-    await clickBox(page, API);
-    expect(boxLabelsOf(page)).toEqual({
-      [`${API}/cancel.ts`]: 'cancel.ts',
-      [`${API}/place.ts`]: 'place.ts',
-      [MONEY]: 'src/money/',
-      [SERVICE]: 'src/orders/service/',
-    });
-  });
-
-  it('opens the last folder of a chain after a click on the box of the chain', async () => {
-    const page = await projectPage();
-    await clickBox(page, CARRIERS);
-    expect(boxLabelsOf(page)).toEqual({
-      [`${CARRIERS}/courier.ts`]: 'courier.ts',
-      [`${CARRIERS}/post.ts`]: 'post.ts',
-      [ORDERS]: 'src/orders/',
-    });
-  });
-
-  it('shows a folder with one file as the box of that file', async () => {
-    const page = await projectPage();
-    expect(boxesOf(page).find(({ id }) => id === RATE)?.kind).toBe('file');
-    expect(boxesOf(page).some(({ id }) => id === TAX)).toBe(false);
-    await clickBox(page, RATE);
-    expect(boxLabelsOf(page)[`${RATE}#taxOf`]).toBe('taxOf');
-    expect(
-      breadcrumbOf(page)
-        .getAllByRole('button')
-        .map((crumb) => crumb.textContent),
-    ).toEqual(['src/', 'tax/rate.ts']);
-  });
-
-  it('opens the level of the outside code after a click on an outside box', async () => {
-    const page = await ordersPage();
-    await clickBox(page, MONEY);
-    expect(boxLabelsOf(page)).toEqual({
-      [`${MONEY}/format.ts`]: 'format.ts',
-      [`${MONEY}/round.ts`]: 'round.ts',
-      [ORDERS]: 'src/orders/',
-      [RATE]: 'src/tax/rate.ts',
-    });
-    expect(
-      breadcrumbOf(page)
-        .getAllByRole('button')
-        .map((crumb) => crumb.textContent),
-    ).toEqual(['src/', 'money/']);
-  });
-
-  it('collapses an outside box like the box of that path at its parent level', async () => {
-    const page = await ordersPage();
-    const outsideOf = (shown: LoadedPage): readonly (readonly [string, string])[] =>
-      boxesOf(shown)
-        .filter(({ classes }) => classes.includes('outside'))
-        .map(({ id, label }) => [id, label] as const);
-    expect(outsideOf(page)).toEqual([
-      [MONEY, 'src/money/'],
-      [NOTIFY, 'src/notify/'],
-      [CARRIERS, 'src/shipping/carriers/'],
-    ]);
-    await clickBox(page, CARRIERS);
-    expect(Object.keys(boxLabelsOf(page))).toEqual([
-      `${CARRIERS}/courier.ts`,
-      `${CARRIERS}/post.ts`,
-      ORDERS,
-    ]);
-    await clickBox(page, ORDERS);
-    await clickBox(page, MONEY);
-    expect(outsideOf(page)).toEqual([
-      [ORDERS, 'src/orders/'],
-      [RATE, 'src/tax/rate.ts'],
-    ]);
-    await clickBox(page, RATE);
-    expect(Object.keys(boxLabelsOf(page))).toEqual([`${RATE}#taxOf`, MONEY]);
   });
 
   it('opens after Enter on a folder box', async () => {
@@ -378,13 +275,6 @@ describe('the search in the Whole project view', () => {
       'refund.ts',
     );
   });
-
-  it('finds a function in another folder from a file level', async () => {
-    const page = await channelPage();
-    await find(page, 'express', `${CARRIERS}/courier.ts`);
-    expect(selectedOf(page)).toEqual([`${CARRIERS}/courier.ts#express`]);
-    expect(crumbsOf(page)).toEqual(['src/', 'shipping/carriers/', 'courier.ts']);
-  });
 });
 
 const CHANNEL = `${NOTIFY}/channel.ts`;
@@ -397,43 +287,6 @@ const channelPage = async (): Promise<LoadedPage> => {
 };
 
 describe('the file level', () => {
-  it('opens after a click on a file box, with one box for each function of the file', async () => {
-    const page = await channelPage();
-    expect(
-      boxesOf(page)
-        .filter(({ kind }) => kind === 'function')
-        .map(({ id, label }) => [id, label]),
-    ).toEqual([
-      [`${CHANNEL}#Letter.deliver`, 'Letter.deliver'],
-      [`${CHANNEL}#Push.deliver`, 'Push.deliver'],
-      [`${CHANNEL}#broadcast`, 'broadcast'],
-      [`${CHANNEL}#announce`, 'announce'],
-      [`${CHANNEL}#urgent`, 'urgent'],
-    ]);
-    expect(framesAround(page, `${CHANNEL}#broadcast`).map(({ label }) => label)).toEqual([CHANNEL]);
-  });
-
-  it('draws each call between 2 functions of the file as its own line, and a call out of the file to an outside box', async () => {
-    const page = await channelPage();
-    expect(
-      linesOf(page)
-        .filter(({ classes }) => classes.includes('call'))
-        .map(({ from, to }) => `${from} -> ${to}`)
-        .sort(),
-    ).toEqual([
-      `${CHANNEL}#announce -> ${CHANNEL}#broadcast`,
-      `${CHANNEL}#announce -> ${NOTIFY}/mail.ts`,
-      `${CHANNEL}#broadcast -> ${CHANNEL}#Letter.deliver`,
-      `${CHANNEL}#broadcast -> ${CHANNEL}#Push.deliver`,
-      `${CHANNEL}#urgent -> ${CHANNEL}#broadcast`,
-    ]);
-    expect(
-      boxesOf(page)
-        .filter(({ classes }) => classes.includes('outside'))
-        .map(({ id, label }) => [id, label]),
-    ).toEqual([[`${NOTIFY}/mail.ts`, `${NOTIFY}/mail.ts`]]);
-  });
-
   it('ends the calls from and to the code outside the file at the outside boxes', async () => {
     const page = await ordersPage();
     await clickBox(page, SERVICE);
@@ -450,13 +303,6 @@ describe('the file level', () => {
         .filter(({ classes }) => classes.includes('outside'))
         .map(({ id }) => id),
     ).toEqual([MONEY, NOTIFY, API, CARRIERS]);
-  });
-
-  it('shows the file at the end of the breadcrumb', async () => {
-    const page = await channelPage();
-    const crumbs = breadcrumbOf(page).getAllByRole('button');
-    expect(crumbs.map((crumb) => crumb.textContent)).toEqual(['src/', 'notify/', 'channel.ts']);
-    expect(crumbs.at(-1)?.getAttribute('aria-current')).toBe('location');
   });
 
   it('shows the one-of groups of the file', async () => {

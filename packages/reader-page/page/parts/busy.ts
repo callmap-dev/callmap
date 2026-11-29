@@ -9,7 +9,7 @@ const busy: PagePart = (page) => {
   const labelOf = (choice: Choice): string => {
     switch (choice.kind) {
       case 'level':
-        return page.openLevel()?.levels.crumbsOf(choice.path).at(-1)?.label ?? choice.path;
+        return page.openLevel()?.crumbs.at(-1)?.label ?? choice.path;
       case 'folder':
         return `${choice.folder}/`;
       case 'tree':
