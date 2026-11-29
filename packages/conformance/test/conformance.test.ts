@@ -3,7 +3,7 @@ import { cpSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_CASES } from '../src/contract-cases.ts';
+import { contractCasesOf } from '../src/contract-cases.ts';
 import { tempDir } from '../../../test/temp-dir.ts';
 
 const SUITE = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
@@ -16,6 +16,12 @@ const ALWAYS_THE_FIXTURE_REVIEW = new Set([
   'the base: main comes before master',
   'the base: a change to a file outside the scope leaves the uncommitted mark off',
   'the scope: with no --tests, a test file stays out of the scope',
+  'the walk rules: the walk skips a folder named node_modules, also when git tracks its files',
+  'the walk rules: the walk skips a folder named vendor, also when git tracks its files',
+  'the walk rules: the walk skips a folder whose name starts with a dot, also when git tracks its files',
+  'the walk rules: the Go walk skips a folder named testdata, also when git tracks its files',
+  'the walk rules: the Go walk skips a folder whose name starts with _, also when git tracks its files',
+  'the walk rules: the walk does not enter a folder that git ignores',
 ]);
 
 type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -118,7 +124,8 @@ describe('the conformance suite', () => {
     const finished = runSuite('--language', 'typescript', ...replayedReviewOf(expectedGoInput()));
     expect(firstLineOf(finished.stdout)).toBe('FAIL typescript/levels');
     expect(finished.stdout).not.toContain('go/review');
-  });
+    expect(finished.stdout).not.toContain('the Go walk');
+  }, 60_000);
 
   it('writes the expected file with its keys in sorted order on --update', () => {
     const fixtures = tempDir('callmap-fixtures-');
@@ -151,7 +158,7 @@ describe('the conformance suite', () => {
     const verdicts = finished.stdout.split('\n').filter((line) => /^(ok|FAIL) /.test(line));
     expect(verdicts).toEqual([
       'ok go/review',
-      ...CONTRACT_CASES.map(({ rule }) =>
+      ...contractCasesOf('go').map(({ rule }) =>
         ALWAYS_THE_FIXTURE_REVIEW.has(rule) ? `ok ${rule}` : `FAIL ${rule}`,
       ),
     ]);
@@ -176,6 +183,12 @@ describe('the conformance suite', () => {
         'standard output: expected "", got "<page>\\n"',
         'standard error: expected "--nope is not a flag <command> review knows\\n", got ""',
         'the page: a review that cannot run wrote a page',
+      ].join('\n'),
+    );
+    expect(finished.stdout).toContain(
+      [
+        'FAIL the files of another language: the distribution reads only the files of its own language, and prints one note that names the distribution for the other language',
+        'standard error: expected "<command> read only the Go files. Run callmap-ts review for the TypeScript files.\\n", got ""',
       ].join('\n'),
     );
     expect(finished.status).toBe(1);

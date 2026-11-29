@@ -380,16 +380,6 @@ describe('extractGo', () => {
     ]);
   });
 
-  it('leaves out a directory whose name starts with _, as the go tool does', () => {
-    const { files } = extractGo({
-      repo: repoOf({
-        'money/money.go': MONEY,
-        '_examples/main.go': lines('package main', '', 'func main() {}'),
-      }),
-    });
-    expect(files).toEqual(['money/money.go']);
-  });
-
   it('leaves out a file that git ignores and does not track, and adds no call into it', () => {
     const repo = repoOf({
       '.gitignore': lines('gen/', '*_gen.go'),

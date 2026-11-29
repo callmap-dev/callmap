@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { canonicalJsonOf } from './canonical-json.ts';
 import { contractCaseDifferenceOf } from './contract-case-outcome.ts';
-import { CONTRACT_CASES } from './contract-cases.ts';
+import { contractCasesOf } from './contract-cases.ts';
 import type { ContractCase } from './contract-case.ts';
 import { messageOf } from './error-message.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
@@ -117,7 +117,7 @@ export const runSuite = async (settings: SuiteSettings): Promise<readonly Outcom
   const outcomes: Outcome[] = [];
   for (const fixture of fixtureNamesIn(settings.fixtures, settings.language))
     outcomes.push(await fixtureOutcomeOf(settings, fixture));
-  for (const contractCase of CONTRACT_CASES)
+  for (const contractCase of contractCasesOf(settings.language))
     outcomes.push(await contractCaseOutcomeOf(settings, contractCase));
   return outcomes;
 };

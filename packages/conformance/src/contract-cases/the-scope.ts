@@ -1,11 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { GraphDocument } from '@callmap/graph-document';
-import type { UnpackedReviewInput } from '@callmap/review-input';
 import {
   REVIEW_INPUT_AS_IN_THE_FIXTURE,
   reviewCaseOf,
+  withEachScope,
+  withNoFileOfTheLanguage,
   withUncommittedMark,
+  withUserScope,
 } from '../contract-case.ts';
 import type { ContractCase } from '../contract-case.ts';
 
@@ -18,29 +19,6 @@ const untrackedFile =
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), 'untracked\n');
   };
-
-const withNoFileOfTheLanguage = (input: UnpackedReviewInput): UnpackedReviewInput => ({
-  ...input,
-  base: [],
-  branch: [],
-  sources: { base: {}, branch: {} },
-});
-
-const withEachScope =
-  (scopeOf: (fixtureScope: readonly string[]) => readonly string[]) =>
-  (input: UnpackedReviewInput): UnpackedReviewInput => {
-    const withScope = (document: GraphDocument): GraphDocument => ({
-      ...document,
-      scope: scopeOf(document.scope),
-    });
-    return { ...input, base: input.base.map(withScope), branch: input.branch.map(withScope) };
-  };
-
-const withUserScope = (userScope: readonly string[]) =>
-  withEachScope((testGlobs) => [
-    ...userScope,
-    ...testGlobs.filter((glob) => !userScope.includes(glob)),
-  ]);
 
 const withUserScopeAlone = withEachScope(() => []);
 

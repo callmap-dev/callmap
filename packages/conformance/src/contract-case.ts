@@ -1,3 +1,4 @@
+import type { GraphDocument } from '@callmap/graph-document';
 import type { UnpackedReviewInput } from '@callmap/review-input';
 
 export const REPO = '<repo>';
@@ -5,10 +6,19 @@ export const PAGE = '<page>';
 export const COMMAND = '<command>';
 export const OWN_FLAGS = '<own flags>';
 export const PAGE_FROM_THE_CURRENT_FOLDER = '<page from the current folder>';
+export const LANGUAGE = '<language>';
+export const ANOTHER_COMMAND = '<another command>';
+export const ANOTHER_LANGUAGE = '<another language>';
+
+/** The files of a repo by their repo-relative paths, with their texts. */
+export type Files = Readonly<Record<string, string>>;
 
 export interface ContractCase {
   readonly rule: string;
-  readonly gitSteps: (repo: string) => void;
+  /** The one language whose distribution has the rule. With no language, every distribution has it. */
+  readonly language?: string;
+  /** The steps get files that hold the language of another distribution, for the cases that need them. */
+  readonly gitSteps: (repo: string, filesOfAnotherLanguage: Files) => void;
   readonly args: readonly string[];
   readonly exitCode: number;
   readonly stdout: string;
@@ -26,9 +36,32 @@ export const withUncommittedMark = (input: UnpackedReviewInput): UnpackedReviewI
   checkout: { ...input.checkout, uncommitted: true },
 });
 
+export const withNoFileOfTheLanguage = (input: UnpackedReviewInput): UnpackedReviewInput => ({
+  ...input,
+  base: [],
+  branch: [],
+  sources: { base: {}, branch: {} },
+});
+
+export const withEachScope =
+  (scopeOf: (fixtureScope: readonly string[]) => readonly string[]) =>
+  (input: UnpackedReviewInput): UnpackedReviewInput => {
+    const withScope = (document: GraphDocument): GraphDocument => ({
+      ...document,
+      scope: scopeOf(document.scope),
+    });
+    return { ...input, base: input.base.map(withScope), branch: input.branch.map(withScope) };
+  };
+
+export const withUserScope = (userScope: readonly string[]) =>
+  withEachScope((testGlobs) => [
+    ...userScope,
+    ...testGlobs.filter((glob) => !userScope.includes(glob)),
+  ]);
+
 export const reviewCaseOf = (
   rule: string,
-  gitSteps: (repo: string) => void,
+  gitSteps: (repo: string, filesOfAnotherLanguage: Files) => void,
   flags: readonly string[],
   reviewInput: (input: UnpackedReviewInput) => UnpackedReviewInput,
 ): ContractCase => ({

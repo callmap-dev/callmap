@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_CASES } from '../../packages/conformance/src/contract-cases.ts';
+import { contractCasesOf } from '../../packages/conformance/src/contract-cases.ts';
 
 const SUITE = fileURLToPath(new URL('../../packages/conformance/src/cli.ts', import.meta.url));
 const CALLMAP_TS = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
@@ -20,7 +20,7 @@ describe('callmap-ts in the conformance suite', () => {
       'ok typescript/levels',
       'ok typescript/review',
       'ok typescript/workspace',
-      ...CONTRACT_CASES.map(({ rule }) => `ok ${rule}`),
+      ...contractCasesOf('typescript').map(({ rule }) => `ok ${rule}`),
       '',
     ]);
     expect(finished.status).toBe(0);

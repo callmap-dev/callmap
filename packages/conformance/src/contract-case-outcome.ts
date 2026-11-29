@@ -4,8 +4,17 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import type { UnpackedReviewInput } from '@callmap/review-input';
 import { canonicalJsonOf } from './canonical-json.ts';
-import { COMMAND, OWN_FLAGS, PAGE, PAGE_FROM_THE_CURRENT_FOLDER, REPO } from './contract-case.ts';
-import type { ContractCase } from './contract-case.ts';
+import {
+  ANOTHER_COMMAND,
+  ANOTHER_LANGUAGE,
+  COMMAND,
+  LANGUAGE,
+  OWN_FLAGS,
+  PAGE,
+  PAGE_FROM_THE_CURRENT_FOLDER,
+  REPO,
+} from './contract-case.ts';
+import type { ContractCase, Files } from './contract-case.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
 import { lineDiffOf } from './line-diff.ts';
 import { maskedReviewInputOfPage } from './masked-review-input.ts';
@@ -15,11 +24,28 @@ const EXPECTED_FILE = 'expected-review-input.json';
 interface Distribution {
   readonly command: string;
   readonly ownFlagsInUsage: string;
+  /** The name of the language in the note for the files of another language. */
+  readonly languageName: string;
+  /** The smallest files that the walk of the distribution reads. */
+  readonly filesOfTheLanguage: Files;
 }
 
 const DISTRIBUTIONS: Readonly<Record<string, Distribution>> = {
-  go: { command: 'callmap-go', ownFlagsInUsage: '' },
-  typescript: { command: 'callmap-ts', ownFlagsInUsage: ' [--tsconfig <file>]' },
+  go: {
+    command: 'callmap-go',
+    ownFlagsInUsage: '',
+    languageName: 'Go',
+    filesOfTheLanguage: {
+      'go.mod': 'module example.com/another\n\ngo 1.22\n',
+      'main.go': 'package main\n\nfunc main() {}\n',
+    },
+  },
+  typescript: {
+    command: 'callmap-ts',
+    ownFlagsInUsage: ' [--tsconfig <file>]',
+    languageName: 'TypeScript',
+    filesOfTheLanguage: { 'total.ts': 'export const total = (): number => 1;\n' },
+  },
 };
 
 export interface CaseSettings {
@@ -38,6 +64,15 @@ const distributionOf = (language: string): Distribution => {
   const distribution = DISTRIBUTIONS[language];
   if (distribution === undefined) throw new Error(`no distribution reads the language ${language}`);
   return distribution;
+};
+
+const anotherDistributionOf = (language: string): Distribution => {
+  const [another] = Object.entries(DISTRIBUTIONS)
+    .filter(([other]) => other !== language)
+    .map(([, distribution]) => distribution);
+  if (another === undefined)
+    throw new Error(`no distribution reads a language other than ${language}`);
+  return another;
 };
 
 const entryCountOf = (folder: string): number => readdirSync(folder, { recursive: true }).length;
@@ -69,8 +104,12 @@ const maskedTextOf = (text: string, work: CaseWork, distribution: Distribution):
     .replaceAll(work.repo, REPO)
     .replaceAll(distribution.command, COMMAND);
 
-const expectedTextOf = (text: string, distribution: Distribution): string =>
-  text.replaceAll(OWN_FLAGS, distribution.ownFlagsInUsage);
+const expectedTextOf = (text: string, distribution: Distribution, another: Distribution): string =>
+  text
+    .replaceAll(OWN_FLAGS, distribution.ownFlagsInUsage)
+    .replaceAll(LANGUAGE, distribution.languageName)
+    .replaceAll(ANOTHER_COMMAND, another.command)
+    .replaceAll(ANOTHER_LANGUAGE, another.languageName);
 
 const textDifferenceOf = (what: string, expected: string, actual: string): readonly string[] =>
   expected === actual
@@ -106,25 +145,26 @@ export const contractCaseDifferenceOf = async (
   };
   try {
     const fixture = smallestFixtureOf(settings.fixtures, settings.language);
+    const distribution = distributionOf(settings.language);
+    const another = anotherDistributionOf(settings.language);
     fixtureRepoAt(work.repo, fixture);
-    contractCase.gitSteps(work.repo);
+    contractCase.gitSteps(work.repo, another.filesOfTheLanguage);
     const [program = '', ...programArgs] = settings.reviewCommand;
     const finished = spawnSync(program, [...programArgs, ...argumentsOf(contractCase.args, work)], {
       encoding: 'utf8',
       env: { ...process.env, XDG_CACHE_HOME: work.cacheHome },
     });
     if (finished.error !== undefined) throw finished.error;
-    const distribution = distributionOf(settings.language);
     return [
       ...textDifferenceOf('the exit code', String(contractCase.exitCode), String(finished.status)),
       ...textDifferenceOf(
         'standard output',
-        expectedTextOf(contractCase.stdout, distribution),
+        expectedTextOf(contractCase.stdout, distribution, another),
         maskedTextOf(finished.stdout, work, distribution),
       ),
       ...textDifferenceOf(
         'standard error',
-        expectedTextOf(contractCase.stderr, distribution),
+        expectedTextOf(contractCase.stderr, distribution, another),
         maskedTextOf(finished.stderr, work, distribution),
       ),
       ...(await reviewInputDifferenceOf(contractCase, fixture, work)),
