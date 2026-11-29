@@ -1,5 +1,7 @@
 # A Ruby constant whose first segment is in no body of its load unit is a library call
 
+> Superseded by ADR-0043. Callmap reads no Ruby, because Ruby has no type checker.
+
 The owner added this rule to the Ruby spec on 2026-11-02. This changes decision 4 of ADR-0027, which gives `missing-module` to each constant that does not resolve. It also changes decision 6 of ADR-0027, which makes a constant that does not resolve outside any Rails app an open end.
 
 ## Decisions

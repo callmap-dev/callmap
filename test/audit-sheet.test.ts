@@ -16,9 +16,9 @@ const CART = fileURLToPath(
     import.meta.url,
   ),
 );
-const RUBY_EXPECTED = fileURLToPath(
+const TYPESCRIPT_EXPECTED = fileURLToPath(
   new URL(
-    '../packages/conformance/fixture-repos/ruby/review/expected-review-input.json',
+    '../packages/conformance/fixture-repos/typescript/review/expected-review-input.json',
     import.meta.url,
   ),
 );
@@ -61,33 +61,6 @@ const TYPESCRIPT_CANDIDATES = [
   'src/report.ts:1',
   'src/report.ts:3',
   'src/tax/rate.ts:1',
-];
-
-const RUBY_CANDIDATES = [
-  'app/models/concerns/billable.rb:1',
-  'app/models/concerns/billable.rb:2',
-  'app/models/concerns/billable.rb:3',
-  'app/models/order.rb:1',
-  'app/models/order.rb:2',
-  'app/models/order.rb:4',
-  'app/models/order.rb:5',
-  'app/models/order.rb:8',
-  'app/models/order.rb:9',
-  'app/models/order.rb:12',
-  'app/models/order.rb:16',
-  'app/models/refund.rb:1',
-  'app/models/refund.rb:2',
-  'app/models/refund.rb:4',
-  'app/models/refund.rb:5',
-  'app/models/refund.rb:8',
-  'app/models/refund.rb:9',
-  'app/models/refund.rb:13',
-  'app/models/refund.rb:14',
-  'app/services/checkout.rb:1',
-  'app/services/checkout.rb:2',
-  'app/services/checkout.rb:3',
-  'app/services/checkout.rb:6',
-  'app/services/checkout.rb:7',
 ];
 
 const HEAD_FLAGS = [
@@ -230,7 +203,7 @@ describe('the audit command', () => {
   });
 
   it('fails with the message that names the side to update on a page of an unknown format version', async () => {
-    const input = JSON.parse(readFileSync(RUBY_EXPECTED, 'utf8')) as UnpackedReviewInput;
+    const input = JSON.parse(readFileSync(TYPESCRIPT_EXPECTED, 'utf8')) as UnpackedReviewInput;
     const page = pageOf({
       ...(await packedReviewInputOf(input)),
       formatVersion: 2,
@@ -240,32 +213,6 @@ describe('the audit command', () => {
       'The review input has format version 2, and this reader page reads only format version 1. Update the reader page.\n',
     );
     expect(audit.status).toBe(1);
-  });
-
-  it('samples each Ruby line with an identifier outside a comment, because a Ruby call needs no parenthesis', async () => {
-    const input = JSON.parse(readFileSync(RUBY_EXPECTED, 'utf8')) as UnpackedReviewInput;
-    const order = 'app/models/order.rb';
-    const page = pageOf(
-      await packedReviewInputOf({
-        ...input,
-        sources: {
-          ...input.sources,
-          branch: {
-            ...input.sources.branch,
-            [order]: `${input.sources.branch[order] ?? ''}=begin\ntotal is in a comment\n=end\n# tax is in a comment\n`,
-          },
-        },
-      }),
-    );
-    const sheet = sheetOf(page, '--seed', '1', '--count', String(RUBY_CANDIDATES.length));
-    expect([...sectionsOf(sheet).keys()]).toEqual(RUBY_CANDIDATES);
-    expect(sectionAt(sheet, 'app/models/concerns/billable.rb:3')).toContain(
-      [
-        '- One-of group:',
-        '  - `app/models/order.rb#Order#total`',
-        '  - `app/models/refund.rb#Refund#total`',
-      ].join('\n'),
-    );
   });
 });
 

@@ -7,7 +7,6 @@ Run the review command of the Callmap distribution for the language of the repo 
 
 - `callmap-ts review` for TypeScript and JavaScript. Run `npx callmap-ts review` when `callmap-ts` is not installed.
 - `callmap-go review` for Go.
-- `callmap-rb review` for Ruby.
 
 Each command reads only the files of its language. When the branch holds files of another language too, the command prints one line that names the distribution for them. Run that distribution too only when the user asks for it.
 

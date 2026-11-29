@@ -1,6 +1,6 @@
 # callmap-go
 
-Callmap is a call graph reader for an engineer who still reads code. `callmap-go` is the distribution of Callmap for Go. It reads only the Go files of a repo, so it needs no Node and no Ruby.
+Callmap is a call graph reader for an engineer who still reads code. `callmap-go` is the distribution of Callmap for Go. It reads only the Go files of a repo, so it needs no Node.
 
 ## Install
 
@@ -26,7 +26,7 @@ callmap-go review
 
 The command compares the branch with its base, writes the reader page and opens it. It prints the path of the page.
 
-If the scope holds files of another language, the command prints one line that names the distribution for that language. For TypeScript and JavaScript, use `callmap-ts`. For Ruby, use `callmap-rb`.
+If the scope holds files of another language, the command prints one line that names the distribution for that language. For TypeScript and JavaScript, use `callmap-ts`.
 
 ## The flags
 

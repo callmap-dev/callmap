@@ -68,7 +68,6 @@ type otherLanguage struct {
 // The files of the languages of the other distributions, as docs/command-contract.md gives them.
 var otherLanguages = []otherLanguage{
 	{name: "TypeScript", distribution: "callmap-ts", file: regexp.MustCompile(`\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)},
-	{name: "Ruby", distribution: "callmap-rb", file: regexp.MustCompile(`\.rb$`)},
 }
 
 func otherLanguageLinesOf(inScope []string) []string {

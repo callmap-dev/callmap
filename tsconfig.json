@@ -31,7 +31,6 @@
     "callmap-ts/build.ts",
     "callmap-ts/build-notices.ts",
     "callmap-go/test/**/*.ts",
-    "callmap-rb/test/**/*.ts",
     "test/**/*.ts",
     "vitest.config.ts",
     "vitest.browser.config.ts",

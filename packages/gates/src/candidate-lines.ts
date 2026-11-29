@@ -20,64 +20,6 @@ interface LineRule {
 
 const holdsOpeningParenthesis = (text: string): boolean => text.includes('(');
 
-const RUBY_KEYWORDS = new Set([
-  'BEGIN',
-  'END',
-  '__FILE__',
-  '__LINE__',
-  '__ENCODING__',
-  'alias',
-  'and',
-  'begin',
-  'break',
-  'case',
-  'class',
-  'def',
-  'defined?',
-  'do',
-  'else',
-  'elsif',
-  'end',
-  'ensure',
-  'false',
-  'for',
-  'if',
-  'in',
-  'module',
-  'next',
-  'nil',
-  'not',
-  'or',
-  'redo',
-  'rescue',
-  'retry',
-  'return',
-  'self',
-  'super',
-  'then',
-  'true',
-  'undef',
-  'unless',
-  'until',
-  'when',
-  'while',
-  'yield',
-]);
-
-const RUBY_IDENTIFIER = /[A-Za-z_]\w*[?!]?/g;
-
-const holdsRubyIdentifier = (text: string): boolean =>
-  [...text.matchAll(RUBY_IDENTIFIER)].some(([word]) => !RUBY_KEYWORDS.has(word));
-
-const RUBY_RULE: LineRule = {
-  commentMarkers: ['#'],
-  blockComment: {
-    opensOn: (text) => /^=begin(\s|$)/.test(text),
-    closesOn: (text) => /^=end(\s|$)/.test(text),
-  },
-  canHoldCall: (text) => holdsOpeningParenthesis(text) || holdsRubyIdentifier(text),
-};
-
 const C_STYLE_RULE: LineRule = {
   commentMarkers: ['//', '/*'],
   blockComment: {
@@ -90,10 +32,8 @@ const C_STYLE_RULE: LineRule = {
   canHoldCall: holdsOpeningParenthesis,
 };
 
-const ruleOf = (language: string): LineRule => (language === 'ruby' ? RUBY_RULE : C_STYLE_RULE);
-
-const languageOfFile = (documents: readonly GraphDocument[]): ReadonlyMap<string, string> =>
-  new Map(documents.flatMap((document) => document.files.map((file) => [file, document.language])));
+const filesOf = (documents: readonly GraphDocument[]): ReadonlySet<string> =>
+  new Set(documents.flatMap((document) => document.files));
 
 const isCandidate = (text: string, rule: LineRule): boolean => {
   const trimmed = text.trim();
@@ -123,14 +63,13 @@ export const candidateLinesOf = (
   sources: SourceTexts,
   documents: readonly GraphDocument[],
 ): readonly SourceLine[] => {
-  const languages = languageOfFile(documents);
+  const files = filesOf(documents);
   return Object.keys(sources)
     .sort(byCodePoint)
     .flatMap((file) => {
-      const language = languages.get(file);
-      if (language === undefined)
+      if (!files.has(file))
         throw new Error(`The branch source ${file} is in no graph document of the branch.`);
-      return candidatesOfFile(file, sources[file] ?? '', ruleOf(language));
+      return candidatesOfFile(file, sources[file] ?? '', C_STYLE_RULE);
     });
 };
 

@@ -13,7 +13,6 @@ import { pageTemplate } from '../build/index.ts';
  */
 export type ReviewInputFile =
   | 'go/review'
-  | 'ruby/review'
   | 'typescript/added-line'
   | 'typescript/broadcast-on-base'
   | 'typescript/cycle'
@@ -25,7 +24,6 @@ export type ReviewInputFile =
 
 const CONFORMANCE_FILES: readonly ReviewInputFile[] = [
   'go/review',
-  'ruby/review',
   'typescript/levels',
   'typescript/review',
 ];
@@ -40,7 +38,6 @@ const CHECKER_VERSIONS: Readonly<Record<string, string>> = {
   typescript: (JSON.parse(readFileSync(TYPESCRIPT_MANIFEST, 'utf8')) as { version: string })
     .version,
   go: '1.26.0',
-  ruby: 'callmap-rb 0.1.0, ruby 3.4.1 (2024-12-25 revision 48d4efcb85) +PRISM [x86_64-linux]',
 };
 
 export const checkerVersionOf = (language: string): string => CHECKER_VERSIONS[language] ?? '';

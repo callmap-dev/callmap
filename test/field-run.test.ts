@@ -77,7 +77,8 @@ let shop: ListEntry = { url: '', branchCommit: '', baseCommit: '' };
 
 beforeAll(() => {
   const repo = conformanceRepo('typescript/review');
-  commitFile(repo, 'seed.rb', 'puts "seed"\n');
+  commitFile(repo, 'go.mod', 'module seed\n');
+  commitFile(repo, 'seed.go', 'package seed\n');
   shop = {
     url: repo,
     branchCommit: git(repo, 'rev-parse', 'feature'),
@@ -113,7 +114,7 @@ describe('the field run command', () => {
         '',
         'Notes:',
         '',
-        '- callmap-ts read only the TypeScript files. Run callmap-rb review for the Ruby files.',
+        '- callmap-ts read only the TypeScript files. Run callmap-go review for the Go files.',
         '',
       ].join('\n'),
     );
@@ -159,7 +160,6 @@ describe('the field run command', () => {
   describe.each([
     ['typescript.json', 'https://github.com/apache/echarts'],
     ['go.json', 'https://github.com/go-gitea/gitea'],
-    ['ruby.json', 'https://github.com/mastodon/mastodon'],
   ])('the list file %s of the research folder', (listFile, auditRepo) => {
     it('holds 5 repos at pinned commits, with the audit repo first, in the format of the command', () => {
       const out = join(tempDir('callmap-field-run-'), 'field-record.md');

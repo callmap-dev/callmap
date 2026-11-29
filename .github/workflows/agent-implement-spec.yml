@@ -134,12 +134,6 @@ jobs:
           go-version-file: callmap-go/go.mod
           cache: false
 
-      - name: Setup Ruby
-        if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true'
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.4'
-
       - name: Install Claude Code
         if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true'
         # Pinned so upgrades are deliberate; bump this version on purpose.

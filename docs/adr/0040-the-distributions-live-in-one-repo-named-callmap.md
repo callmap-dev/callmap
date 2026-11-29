@@ -1,5 +1,7 @@
 # The distributions live in one repo, named callmap
 
+> Changed in part by ADR-0043. Decisions 2, 4 and 6: the folders are `callmap-ts/` and `callmap-go/`. No `callmap-rb/` folder, gem or tag exists.
+
 The 3 distributions and the code that they share live in one repo, `callmap-dev/callmap`. ADR-0036 gave each distribution its own repo. No distribution repo exists yet, so this change moves no code back. The owner made the decision for one repo and for its name on 2026-11-09.
 
 This supersedes decisions 3 and 5 of ADR-0036, and its reason "The Go module sits at the root of its repo". It changes decisions 1, 6, 7 and 10 of ADR-0036. Decisions 2, 4, 8 and 9 of ADR-0036 stay.

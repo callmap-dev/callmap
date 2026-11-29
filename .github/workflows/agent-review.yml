@@ -104,11 +104,6 @@ jobs:
           cache: false
           go-version: ${{ steps.go_version.outputs.version }}
 
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.4'
-
       - name: Install Claude Code
         # Pinned so upgrades are deliberate; bump this version on purpose.
         run: npm install -g @anthropic-ai/claude-code@2.1.317

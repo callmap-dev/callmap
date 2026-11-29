@@ -56,9 +56,8 @@ describe('the release of callmap-go', () => {
   });
 
   it('leaves the other releases to their own tags', () => {
-    for (const job of ['publish-callmap-ts', 'publish-callmap-rb']) {
-      expect(jobOf(RELEASE_WORKFLOW, job)).not.toContain("'callmap-go/v'");
-      expect(jobOf(RELEASE_WORKFLOW, job)).not.toContain('go install');
-    }
+    const job = jobOf(RELEASE_WORKFLOW, 'publish-callmap-ts');
+    expect(job).not.toContain("'callmap-go/v'");
+    expect(job).not.toContain('go install');
   });
 });

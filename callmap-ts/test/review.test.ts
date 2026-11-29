@@ -5,15 +5,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reviewInputOfPage } from '@callmap/review-input';
 import { describe, expect, it } from 'vitest';
-import { commitFile, featureBranchRepo, git, goRepo, rubyRepo } from '../../test/fixture-repo.ts';
+import { commitFile, featureBranchRepo, git, goRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
 const CALLMAP_TS = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 
 const GO_LINE =
   'callmap-ts read only the TypeScript files. Run callmap-go review for the Go files.';
-const RUBY_LINE =
-  'callmap-ts read only the TypeScript files. Run callmap-rb review for the Ruby files.';
 
 interface Run {
   readonly finished: SpawnSyncReturns<string>;
@@ -53,11 +51,16 @@ describe('callmap-ts review', () => {
     expect(languagesOf(out)).toEqual(['typescript', 'typescript']);
   });
 
-  it('reads only the TypeScript files of a repo with Ruby, and prints one line that names callmap-rb', () => {
-    const { finished, out } = runCallmapTs(rubyRepo());
+  it('prints no line for a Ruby file in scope, and reads it as a file of no language', () => {
+    const repo = featureBranchRepo();
+    commitFile(repo, 'order.rb', 'class Order\n  def total; end\nend\n');
+    const { finished, out } = runCallmapTs(repo);
     expect(finished.status).toBe(0);
-    expect(finished.stderr).toBe(`${RUBY_LINE}\n`);
-    expect(languagesOf(out)).toEqual(['typescript', 'typescript']);
+    expect(finished.stderr).toBe('');
+    const input = reviewInputOfPage(readFileSync(out, 'utf8'));
+    expect([...input.base, ...input.branch].flatMap(({ files }) => files)).not.toContain(
+      'order.rb',
+    );
   });
 
   it('prints no line for the files of another language that the scope leaves out', () => {

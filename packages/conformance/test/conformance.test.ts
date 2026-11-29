@@ -92,7 +92,7 @@ describe('the conformance suite', () => {
         'FAIL go/review',
         '--- expected',
         '+++ actual',
-        '@@ line 148 of the expected file @@',
+        '@@ line 146 of the expected file @@',
         '            "firstLine": 13,',
         '            "id": "checkout/checkout.go#Receipt",',
         '            "lastLine": 15,',
@@ -107,8 +107,8 @@ describe('the conformance suite', () => {
   });
 
   it('runs only the fixture repos of the language that --language names', () => {
-    const finished = runSuite('--language', 'ruby', ...replayedReviewOf(expectedGoInput()));
-    expect(finished.stdout.split('\n')[0]).toBe('FAIL ruby/review');
+    const finished = runSuite('--language', 'typescript', ...replayedReviewOf(expectedGoInput()));
+    expect(finished.stdout.split('\n')[0]).toBe('FAIL typescript/levels');
     expect(finished.stdout).not.toContain('go/review');
   });
 
@@ -140,8 +140,6 @@ describe('the expected files', () => {
   it('cover each fixture repo of each language', () => {
     expect(expectedFiles).toEqual([
       'go/review/expected-review-input.json',
-      'ruby/review/expected-review-input.json',
-      'ruby/type-flow/expected-review-input.json',
       'typescript/levels/expected-review-input.json',
       'typescript/review/expected-review-input.json',
       'typescript/workspace/expected-review-input.json',

@@ -24,7 +24,7 @@ export const understood = (name: string): boolean =>
 /**
  * The untracked paths that git ignores, by repo-relative path. A repo that is not a git repo
  * ignores nothing. An ignored folder can hold the data of a container that another user owns, so
- * the walk must not open it. The Ruby and Go extractors have their own copies of this reader.
+ * the walk must not open it. The Go extractor has its own copy of this reader.
  */
 const ignoredPathsOf = (repo: string): ReadonlySet<string> => {
   const listed = spawnSync(

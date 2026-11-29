@@ -1,6 +1,6 @@
 # The command contract
 
-This document gives the rules that every distribution of Callmap follows: `callmap-ts`, `callmap-go` and `callmap-rb`. ADR-0036 makes one distribution for each language. Each distribution writes its own thin CLI in its own language, so this document is the one rule set for the 3 CLIs. The conformance suite tests these rules.
+This document gives the rules that every distribution of Callmap follows: `callmap-ts` and `callmap-go`. ADR-0036 makes one distribution for each language. Each distribution writes its own thin CLI in its own language, so this document is the one rule set for the 2 CLIs. The conformance suite tests these rules.
 
 The messages below come from the code of `callmap-ts`. Another distribution prints its own command name in place of `callmap-ts`.
 
@@ -55,7 +55,7 @@ A scope glob matches a repo-relative path with forward slashes. It matches the w
 
 The test globs live in one data file, `packages/scope/test-globs.json`. Every distribution reads this file. The file holds one JSON object, keyed by language:
 
-- The key `go`, `typescript` or `ruby` is the language tag of a graph document. Its value lists the file-name globs of the test files of that language.
+- The key `go` or `typescript` is the language tag of a graph document. Its value lists the file-name globs of the test files of that language.
 - The key `every language` lists the folder globs, such as `**/test/**`. A test folder can hold the tests of any language.
 
 If `--tests` is absent, the command adds each test glob as a `!` glob after the globs of the user. It adds them in the order of the file: the keys in their order, and the globs of each key in their order. It does not add a glob twice, and it does not add a `!` glob that the scope of the user already holds. The result is the effective scope, as ADR-0029 records.
@@ -82,15 +82,12 @@ A distribution reads only the files of its own language. The files of a language
 
 - TypeScript: the files that end in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` or `.cjs`.
 - Go: the files that end in `.go`, in a folder that holds a `go.mod` or below such a folder.
-- Ruby: the files that end in `.rb`.
 
 The command looks at the files of the working tree and of the base commit, in the effective scope. If these files hold a language of another distribution, the command prints one line on standard error for that language. The line names the language and the distribution for it:
 
 ```
 callmap-go read only the Go files. Run callmap-ts review for the TypeScript files.
 ```
-
-A branch with 2 other languages gives 2 lines.
 
 ## The missing packages
 
@@ -150,10 +147,6 @@ A note tells the reader about a part of the review that the command left out or 
 - `callmap-go read each Go module on its own, because the go tool refused the go.work: <reason>`
 - `callmap-go skipped the Go module <module>, because the go tool refused it: <reason>`
 
-`callmap-rb` runs the Ruby extractor in its own process, with the ruby that runs `callmap-rb`. So it prints the note of Ripper:
-
-- `callmap-rb read no functions in <file>, because Ripper could not parse it.`
-
 The command prints no note for a review over the Diff limit. The page lays out every view, as ADR-0037 records, so the level bar of the page tells the reader.
 
 ## The base cache
@@ -165,7 +158,7 @@ The base cache keeps the graph document of a base, so that a second review of th
 3. The dependency files of the language. The key holds a hash of their content. A dependency file that does not exist adds nothing.
 4. The version of the distribution.
 
-The glossary lists the dependency files of each language. If a flag or a setting of the language changes the graph document, the key also holds it. For example, the key of `callmap-ts` holds the `--tsconfig` path. The key of `callmap-go` holds the go env settings `CGO_ENABLED`, `GOOS`, `GOARCH`, `GOEXPERIMENT` and `GOFLAGS`, because they choose the files of a build. The version of `callmap-go` is the SHA-256 of its executable, so each build of `callmap-go` keys its own entries. Ruby has no dependency file. The version of `callmap-rb` is the SHA-256 of its Ruby files and of the `RUBY_DESCRIPTION` of the ruby that runs it, because Ripper reads each file as that ruby reads it.
+The glossary lists the dependency files of each language. If a flag or a setting of the language changes the graph document, the key also holds it. For example, the key of `callmap-ts` holds the `--tsconfig` path. The key of `callmap-go` holds the go env settings `CGO_ENABLED`, `GOOS`, `GOARCH`, `GOEXPERIMENT` and `GOFLAGS`, because they choose the files of a build. The version of `callmap-go` is the SHA-256 of its executable, so each build of `callmap-go` keys its own entries.
 
 The cache home is `$XDG_CACHE_HOME` if it holds an absolute path, else `~/.cache`. Each distribution keeps its cache in its own folder in the cache home, named for its command. For example, `callmap-go` uses `~/.cache/callmap-go`.
 

@@ -1,5 +1,7 @@
 # The tests stay out unless `--tests` asks for them
 
+> Changed in part by ADR-0043. Decision 1: the globs `**/*_spec.rb` and `**/*_test.rb` go, because Callmap reads no Ruby.
+
 By default, no walk of Callmap reads a test file, in any language. The flag `--tests` reads them. This covers `callmap review`, its base read and its branch read, and each extractor CLI that runs on its own. The owner decided this in the triage of issue 86 on 2026-10-29.
 
 This changes decision 6 of ADR-0024 and story 25 of spec 74. They made the tests enter by default, so that Go matched TypeScript.

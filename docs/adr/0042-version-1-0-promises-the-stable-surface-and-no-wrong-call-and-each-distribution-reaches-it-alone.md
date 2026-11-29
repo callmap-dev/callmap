@@ -1,5 +1,12 @@
 # Version 1.0 promises the stable surface and no wrong call, and each distribution reaches it alone
 
+> Changed in part by ADR-0043:
+>
+> - Decision 1 has 2 distributions, `callmap-ts` and `callmap-go`.
+> - Decision 6 has no Ruby floor. The floors of 1.0 are Node 22.18 and Go 1.26.
+> - The audit gate has no `mastodon/mastodon`. The audit repos are `apache/echarts` and `go-gitea/gitea`.
+> - The 2 consequences about `callmap-rb` no longer apply.
+
 Version 1.0 has one definition for the 3 distributions. Each distribution reaches it on its own date, when it passes its gates. The owner made these decisions in the grilling of 2026-11-20.
 
 ## Decisions
