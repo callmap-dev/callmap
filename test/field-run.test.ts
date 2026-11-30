@@ -39,10 +39,11 @@ const runFieldRun = (args: readonly string[], env: NodeJS.ProcessEnv = {}) => {
 const fieldRunOf = (
   entries: readonly ListEntry[],
   reviewCommand: readonly string[] = REVIEW_COMMAND,
+  outInFolder = 'field-record.md',
 ): FieldRun => {
   const folder = tempDir('callmap-field-run-');
   const list = join(folder, 'repos.json');
-  const out = join(folder, 'field-record.md');
+  const out = join(folder, outInFolder);
   writeFileSync(list, JSON.stringify(entries));
   const finished = runFieldRun([
     '--list',
@@ -118,6 +119,16 @@ describe('the field run command', () => {
         '',
       ].join('\n'),
     );
+  });
+
+  it('writes the field record into a folder that does not exist yet', () => {
+    const run = fieldRunOf(
+      [shop],
+      REVIEW_COMMAND,
+      '2026-11-30-field-run-of-callmap-ts/field-record.md',
+    );
+    expect(run.status).toBe(0);
+    expect(run.record).toMatch(/^# Field record\n/);
   });
 
   it('writes a section with the exit code and the message of a repo whose review fails, runs the next repo, exits with code 1 and removes each clone', () => {

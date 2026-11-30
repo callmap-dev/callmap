@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { arch, cpus, release, tmpdir, type } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { reviewInputOfPage } from '@callmap/review-input';
 import { resolutionRatesOf } from '@callmap/review';
 import type { GraphDocument } from '@callmap/graph-document';
@@ -191,6 +191,7 @@ const runField = (settings: FieldRunSettings): void => {
     system: `${type()} ${release()}, ${arch()}`,
     processor: processorOf(),
   };
+  mkdirSync(dirname(settings.out), { recursive: true });
   writeFileSync(
     settings.out,
     fieldRecordOf(
