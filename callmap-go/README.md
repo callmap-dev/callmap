@@ -1,6 +1,6 @@
 # callmap-go
 
-Callmap is a call graph reader for an engineer who still reads code. `callmap-go` is the distribution of Callmap for Go. It reads only the Go files of a repo, so it needs no Node.
+Callmap is a call graph reader for an engineer who still reads code. `callmap-go` is its distribution for Go. It reads only the Go files of a repo, so it needs no Node.
 
 ## Install
 
@@ -10,7 +10,7 @@ It needs `go` 1.26 or later.
 go install github.com/callmap-dev/callmap/callmap-go@latest
 ```
 
-The install gives the command `callmap-go`. A review needs no network after the install. The checker on the reader page is the Go version that built `callmap-go`.
+This installs the `callmap-go` command. A review needs no network after that. The reader page names the Go version that built `callmap-go` as its checker.
 
 ## Platforms
 
@@ -26,27 +26,29 @@ callmap-go review
 
 The command compares the branch with its base, writes the reader page and opens it. It prints the path of the page.
 
-If the scope holds files of another language, the command prints one line that names the distribution for that language. For TypeScript and JavaScript, use `callmap-ts`.
+If the scope also has files in another language, the command prints a line that names the distribution for them. For TypeScript and JavaScript, that is `callmap-ts`.
 
-## The flags
+## Flags
 
 ```
 callmap-go review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--no-cache] [--editor vscode|jetbrains] [--tests]
 ```
 
-The command contract gives the rule of each flag: <https://github.com/callmap-dev/callmap/blob/master/docs/command-contract.md>.
+The [command contract](https://github.com/callmap-dev/callmap/blob/master/docs/command-contract.md) gives the rule for each flag.
 
 ## The module
 
-The module is `github.com/callmap-dev/callmap/callmap-go`, in the folder `callmap-go/` of the repo `callmap-dev/callmap`, as ADR-0040 records. The main package is the root of the module. The Go extractor is the package `internal/extractor`, and it runs in the same process as the command. The folder `vendor/` holds `golang.org/x/tools`, so a build from a checkout needs no network.
+The module `github.com/callmap-dev/callmap/callmap-go` lives in the `callmap-go/` folder of this repo, as ADR-0040 records. The main package is the root of the module. The Go extractor is the package `internal/extractor`, and it runs in the same process as the command. The folder `vendor/` holds `golang.org/x/tools`, so a build from a checkout needs no network.
 
-`go install` builds from the files of the module only. So the module commits a copy of each file of the core that it embeds:
+`go install` builds only from the module's own files, so the module commits a copy of each core file that it embeds:
 
-- `internal/scope/test-globs.json` is a copy of `packages/scope/test-globs.json`. The CI fails when the 2 files differ.
-- `internal/scope/languages.json` is a copy of `packages/scope/languages.json`. The CI fails when the 2 files differ.
-- `page-template.html` is a copy of the page template that `npm run build` writes to `packages/reader-page/dist/page-template.html`. It changes only in a pull request that prepares a release.
+- `internal/scope/test-globs.json` copies `packages/scope/test-globs.json`.
+- `internal/scope/languages.json` copies `packages/scope/languages.json`.
+- `page-template.html` copies the page template that `npm run build` writes to `packages/reader-page/dist/page-template.html`.
 
-`cmd/callmap-extract-go` is the Go extractor as a separate process. The tests of the Go extractor in `test/` run it, and the command `callmap-go` does not.
+The CI fails when a JSON copy differs from its source. The page template copy changes only in a pull request that prepares a release.
+
+`cmd/callmap-extract-go` runs the Go extractor as a separate process. Only the extractor tests in `test/` use it. The `callmap-go` command does not.
 
 ## Release
 
