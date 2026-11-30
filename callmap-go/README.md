@@ -16,6 +16,10 @@ This installs the `callmap-go` command. A review needs no network after that. Th
 
 `callmap-go` supports Linux and macOS. The CI runs its tests and its conformance suite on both. Windows is not tested.
 
+## Run times
+
+A review of `go-gitea/gitea` at `85211296` against `ff68b39c` takes 52.7 s the first time and 2.7 s with the cache. `callmap-go` 0.1.0 measured these times with Go 1.27.4, on Linux 7.3.6 x64 with an Intel Core Ultra 9 185H of 22 cores. They are measured times, not a promise. The [field record](https://github.com/callmap-dev/callmap/blob/master/docs/research/2026-11-30-field-run-of-callmap-go/field-record.md) gives the times of the other 4 repos.
+
 ## Review a branch
 
 Run this command in a git repo:
