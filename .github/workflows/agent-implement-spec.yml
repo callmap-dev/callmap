@@ -139,10 +139,17 @@ jobs:
         # Pinned so upgrades are deliberate; bump this version on purpose.
         run: npm install -g @anthropic-ai/claude-code@2.1.317
 
+      - name: Install the pr skill
+        if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true'
+        run: |
+          mkdir -p ~/.claude/skills
+          cp -r .sandcastle/skills/pr ~/.claude/skills/pr
+
       - name: Run implement-spec agent
         if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          AGENT_READ_TOKEN: ${{ secrets.AGENT_READ_TOKEN }}
           BRANCH: ${{ steps.branch.outputs.name }}
           OUTPUT_DIR: ${{ runner.temp }}
         run: .sandcastle/node_modules/.bin/tsx .sandcastle/agent-workflows/implement-spec/implement-spec.ts

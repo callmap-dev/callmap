@@ -72,12 +72,22 @@ export const fetchPullRequestContext = (prNumber: string): PullRequestContext =>
     }[];
   };
 
-  const issueMatch = (prView.body ?? '').match(/(?:closes|fixes|resolves|part of)\s+#(\d+)/i);
-  const issueNumber = issueMatch?.[1] ?? '';
+  const linkedNumbers = [
+    ...new Set(
+      [...(prView.body ?? '').matchAll(/(?:closes|fixes|resolves|part of)\s+#(\d+)/gi)].map(
+        (match) => match[1],
+      ),
+    ),
+  ];
+  const issueNumber = linkedNumbers[0] ?? '';
   const issueTitle = issueNumber
     ? safeSh(`gh issue view ${issueNumber} --json title --jq .title`).trim()
     : '';
-  const linkedIssue = (issueNumber && fetchIssueText(issueNumber)) || '(no linked issue found)';
+  const linkedIssue =
+    linkedNumbers
+      .map((number) => fetchIssueText(number))
+      .filter(Boolean)
+      .join('\n\n---\n\n') || '(no linked issue found)';
 
   const reviews = JSON.parse(gh(['api', `repos/{owner}/{repo}/pulls/${prNumber}/reviews`])) as {
     user?: { login: string } | null;

@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import * as sandcastle from '@ai-hero/sandcastle';
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox';
 import { claudeAgent, fail, fetchIssueText, required, sh } from '../shared/common';
+import { writePrBody } from '../shared/pr-body';
 import { config } from '../../sandcastle.config';
 
 const ISSUE_NUMBER = required('ISSUE_NUMBER');
@@ -36,6 +37,13 @@ try {
   if (!Number.isFinite(commitsAhead) || commitsAhead === 0) {
     fail('Agent finished but no commits were made on the branch.');
   }
+
+  await writePrBody({
+    name: `implement-#${ISSUE_NUMBER}-pr-body`,
+    branch: BRANCH,
+    closingLines: [`Closes #${ISSUE_NUMBER}`],
+    issues: issueContext,
+  });
 
   console.log(`Implementation produced ${commitsAhead} commit(s).`);
   console.log(`Commits this run: ${result.commits.length}.`);
