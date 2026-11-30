@@ -75,6 +75,8 @@ jobs:
 
       - run: cmp packages/scope/test-globs.json callmap-go/internal/scope/test-globs.json
 
+      - run: cmp packages/scope/languages.json callmap-go/internal/scope/languages.json
+
       - run: go install .
         working-directory: callmap-go
         env:

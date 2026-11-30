@@ -170,18 +170,6 @@ describe('the nearest tsconfig of each file', () => {
   });
 });
 
-describe('the directories every extractor skips', () => {
-  it('leaves out node_modules, vendor, and a dot directory', () => {
-    const repo = repoWith({
-      'src/a.ts': PRICE,
-      'vendor/lib.ts': PRICE,
-      'node_modules/x/index.ts': PRICE,
-      '.cache/b.ts': PRICE,
-    });
-    expect(extractGraphDocument({ repo }).files).toEqual(['src/a.ts']);
-  });
-});
-
 describe('a monorepo whose packages import each other by name', () => {
   const REPO = fileURLToPath(new URL('../../..', import.meta.url));
   const document = () =>

@@ -1,6 +1,5 @@
 import type { FunctionId, OpenEnd } from '@callmap/graph-document';
-import { byText } from '@callmap/review';
-import { pageFunctionsOf } from '../functions.ts';
+import { byText } from '../order.ts';
 import { moreButtonOf, sectionHeadOf, spanOf } from '../panel-elements.ts';
 import type { PagePart, ReaderPage } from '../reader-page.ts';
 import { byLine } from '../scene.ts';
@@ -17,8 +16,8 @@ interface FileOpenEnds {
 }
 
 const filesOf = (page: ReaderPage): readonly FileOpenEnds[] => {
-  const functions = pageFunctionsOf(page.data);
-  const fileOf = (caller: FunctionId): string => functions.get(caller)?.file ?? caller;
+  const { functionOf } = page.data.review;
+  const fileOf = (caller: FunctionId): string => functionOf(caller)?.file ?? caller;
   const byFile = new Map<string, OpenEnd[]>();
   for (const openEnd of page.data.review.openEnds) {
     const file = fileOf(openEnd.caller);

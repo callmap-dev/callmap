@@ -15,7 +15,7 @@ import (
 const reviewInputFormatVersion = 1
 
 type checkout struct {
-	Branch      *string `json:"branch"`
+	Branch      *string `json:"branch,omitempty"`
 	BaseName    string  `json:"baseName"`
 	BaseCommit  string  `json:"baseCommit"`
 	HeadCommit  string  `json:"headCommit"`

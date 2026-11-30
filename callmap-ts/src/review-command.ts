@@ -68,7 +68,7 @@ const otherLanguageLinesOf = (
   files: readonly string[],
 ): readonly string[] =>
   LANGUAGE_FILES.filter(
-    (other) => other !== language && other.claimsAnyOf(inScopeFiles, files),
+    (other) => other.name !== language.name && other.claimsAnyOf(inScopeFiles, files),
   ).map(
     (other) =>
       `${command} read only the ${language.name} files. Run ${other.distribution} review for the ${other.name} files.`,

@@ -43,6 +43,7 @@ The module is `github.com/callmap-dev/callmap/callmap-go`, in the folder `callma
 `go install` builds from the files of the module only. So the module commits a copy of each file of the core that it embeds:
 
 - `internal/scope/test-globs.json` is a copy of `packages/scope/test-globs.json`. The CI fails when the 2 files differ.
+- `internal/scope/languages.json` is a copy of `packages/scope/languages.json`. The CI fails when the 2 files differ.
 - `page-template.html` is a copy of the page template that `npm run build` writes to `packages/reader-page/dist/page-template.html`. It changes only in a pull request that prepares a release.
 
 `cmd/callmap-extract-go` is the Go extractor as a separate process. The tests of the Go extractor in `test/` run it, and the command `callmap-go` does not.

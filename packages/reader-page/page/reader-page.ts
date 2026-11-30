@@ -5,14 +5,9 @@ import type { Camera } from './camera.ts';
 import type { ReaderPageData } from './data.ts';
 import type { SelectedPath } from './highlight.ts';
 import type { Laid } from './layout.ts';
-import type { Levels } from './levels.ts';
 import type { FunctionBox, SceneLine } from './scene.ts';
 import type { Choice, OverLimit, View } from './view.ts';
-
-export interface OpenLevel {
-  readonly levels: Levels;
-  readonly path: string;
-}
+import type { OpenLevel } from './view-states.ts';
 
 export interface ReaderPage {
   readonly data: ReaderPageData;

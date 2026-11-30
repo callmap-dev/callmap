@@ -6,20 +6,16 @@
 import { spawnSync } from 'node:child_process';
 import type { Dirent } from 'node:fs';
 import { readdirSync } from 'node:fs';
-import { inScope, isSkippedDirectory } from '@callmap/scope';
+import { inScope, isFileOf, languageOf, walkSkipsFolder } from '@callmap/scope';
 
 /** The tag this extractor stamps on every file it claims. */
 export const TYPESCRIPT = 'typescript';
 
 /**
- * What the TypeScript extractor understands. JavaScript rides with TypeScript, because they share
- * one module resolution, so one extractor reads both (ADR-0009).
+ * The files of the languages data file that this extractor reads. JavaScript rides with TypeScript,
+ * because they share one module resolution, so one extractor reads both (ADR-0009).
  */
-const UNDERSTOOD = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
-
-/** Whether a file name is one this extractor reads. */
-export const understood = (name: string): boolean =>
-  UNDERSTOOD.some((extension) => name.endsWith(extension));
+const TYPESCRIPT_FILES = languageOf(TYPESCRIPT);
 
 /**
  * The untracked paths that git ignores, by repo-relative path. A repo that is not a git repo
@@ -65,11 +61,12 @@ export const sourceFilesInScope = (repo: string, scope: readonly string[]): read
 
   const walk = (directory: string): void => {
     for (const entry of entriesOf(directory)) {
-      if (isSkippedDirectory(entry.name)) continue;
+      if (walkSkipsFolder(TYPESCRIPT_FILES, entry.name)) continue;
       const path = directory === '' ? entry.name : `${directory}/${entry.name}`;
       if (ignored.has(path)) continue;
       if (entry.isDirectory()) walk(path);
-      else if (entry.isFile() && understood(entry.name) && inScope(path, scope)) found.push(path);
+      else if (entry.isFile() && isFileOf(TYPESCRIPT_FILES, entry.name) && inScope(path, scope))
+        found.push(path);
     }
   };
 

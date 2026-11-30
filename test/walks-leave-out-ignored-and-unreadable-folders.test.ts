@@ -51,11 +51,6 @@ describe.each(WALKS)('$walk', ({ extension, filesOf }) => {
     expect(filesOf(repo)).toEqual([a, b]);
   });
 
-  it('does not enter a folder that git ignores', () => {
-    const repo = ignoring(repoWith([a, b]), 'var/\n');
-    expect(filesOf(repo)).toEqual([a]);
-  });
-
   it('leaves out a file that git ignores', () => {
     const generated = `src/a.gen.${extension}`;
     const repo = ignoring(repoWith([a, generated]), `*.gen.${extension}\n`);

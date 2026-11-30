@@ -22,9 +22,11 @@ export const extractorSourceFiles = (): readonly NamedFile[] => {
       ['extractor', dirname(TYPESCRIPT_EXTRACTOR)],
       ['scope', scope],
     ] as const
-  ).flatMap(([name, folder]) =>
-    sourceFilesOf(folder).map((file) => ({ name: `${name}/${file}`, path: join(folder, file) })),
-  );
+  )
+    .flatMap(([name, folder]) =>
+      sourceFilesOf(folder).map((file) => ({ name: `${name}/${file}`, path: join(folder, file) })),
+    )
+    .concat({ name: 'scope/languages.json', path: join(dirname(scope), 'languages.json') });
 };
 
 export const assets: Assets = {

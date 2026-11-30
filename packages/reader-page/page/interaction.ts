@@ -4,13 +4,13 @@ import type { ReaderPageData } from './data.ts';
 import { drawingOf } from './drawing.ts';
 import { viewLayoutsOf } from './layout.ts';
 import type { Laid, LaidFunction, Rect } from './layout.ts';
-import type { Levels } from './levels.ts';
-import type { OpenLevel, ReaderPage } from './reader-page.ts';
+import type { ReaderPage } from './reader-page.ts';
 import { isHiddenBy } from './scene.ts';
-import type { FunctionBox, Scene } from './scene.ts';
+import type { FunctionBox } from './scene.ts';
 import { tabBarOf } from './tabs.ts';
-import { choiceKeyOf, overLimitOf } from './view.ts';
+import { choiceTextOf } from './view.ts';
 import type { Choice, OverLimit, View } from './view.ts';
+import { viewStatesOf } from './view-states.ts';
 
 export interface Interaction {
   readonly page: Omit<ReaderPage, 'sources'>;
@@ -21,15 +21,6 @@ export interface PageElements {
   readonly graph: HTMLElement;
   readonly panels: HTMLElement;
   readonly tabs: HTMLElement;
-}
-
-interface ViewState {
-  readonly view: View;
-  readonly opened: Set<FunctionId>;
-  choice: Choice | undefined;
-  over: OverLimit | undefined;
-  scene: Scene | undefined;
-  laid: Promise<Laid> | undefined;
 }
 
 const middleOf = ({ y, height }: Rect): number => y + height / 2;
@@ -71,95 +62,47 @@ export const interactionOf = (
   const hiddenMarks = new Set<FunctionMark>();
   const overviewMapHandlers: ((collapsed: boolean) => void)[] = [];
   let overviewMapCollapsed = false;
-  const states = views.map((view): ViewState => ({
-    view,
-    opened: new Set(),
-    choice: view.firstChoice?.(data),
-    over: undefined,
-    scene: undefined,
-    laid: undefined,
-  })) as [ViewState, ...ViewState[]];
+  const states = viewStatesOf(data, views);
+  const laidByView = new Map<View, Promise<Laid>>();
   let selected: FunctionId | undefined;
   let hovered: string | undefined;
-  let drawn: ViewState | undefined;
+  let drawn: View | undefined;
   const layouts = viewLayoutsOf(graph);
-
-  const sceneOf = (target: ViewState): Scene => {
-    target.scene ??= target.view.sceneOf(data, target.opened, target.choice);
-    return target.scene;
-  };
-
-  let current = states[0];
 
   const tellOverLimit = (over: OverLimit | undefined): void => {
     for (const handler of overLimitHandlers) handler(over);
   };
 
-  const openLevelAt = ({ view, opened, choice }: ViewState): OpenLevel | undefined => {
-    const levels = choice?.kind === 'level' ? view.levelsOf?.(data, opened) : undefined;
-    return levels === undefined || choice?.kind !== 'level'
-      ? undefined
-      : { levels, path: choice.path };
-  };
-
-  const levelOn = (levels: Levels, level: string, id: FunctionId): boolean =>
-    levels.sceneOf(level).boxes.some((box) => box.kind === 'function' && box.id === id);
-
-  const levelChoiceOf = (target: ViewState, levels: Levels, place?: FunctionId): Choice => {
-    const open = target.choice?.kind === 'level' ? target.choice.path : undefined;
-    if (place !== undefined && (open === undefined || !levelOn(levels, open, place))) {
-      const file = levels.fileOf(place);
-      if (file !== undefined) return { kind: 'level', path: file };
-    }
-    if (open !== undefined && levels.holds(open)) return { kind: 'level', path: open };
-    return { kind: 'level', path: levels.top };
-  };
-
-  const fitShape = (target: ViewState, place?: FunctionId): void => {
-    const { view, opened } = target;
-    if (view.callLimitOf === undefined || view.levelsOf === undefined) return;
-    target.over = overLimitOf(view, data, view.sceneOf(data, opened, undefined));
-    const choice =
-      target.over === undefined
-        ? undefined
-        : levelChoiceOf(target, view.levelsOf(data, opened), place);
-    const before = target.choice === undefined ? '' : choiceKeyOf(target.choice);
-    const after = choice === undefined ? '' : choiceKeyOf(choice);
-    if (before === after) return;
-    target.choice = choice;
-    if (target !== current) return;
+  const tellChoice = (): void => {
+    const { view, choice } = states.frame();
     drawn = undefined;
     if (choice !== undefined) for (const handler of choiceHandlers) handler(view, choice);
   };
 
-  const paint = (target: ViewState, laid: Laid, anchor?: FunctionId): void => {
-    if (target !== current) return;
-    tellOverLimit(target.over);
+  const paint = (view: View, laid: Laid, anchor?: FunctionId): void => {
+    if (states.currentView() !== view) return;
+    tellOverLimit(states.frame().over);
     drawing.draw(laid, anchor);
     hovered = undefined;
     drawing.highlight(selected, hovered);
-    if (drawn !== target) drawing.camera.open(selected);
-    drawn = target;
+    if (drawn !== view) drawing.camera.open(selected);
+    drawn = view;
   };
 
-  const functionBoxOf = (id: FunctionId): FunctionBox | undefined =>
-    sceneOf(current).boxes.find(
-      (box): box is FunctionBox => box.kind === 'function' && box.id === id,
-    );
-
-  const render = (target: ViewState, anchor?: FunctionId, place?: FunctionId): Promise<void> => {
-    fitShape(target, place);
-    target.scene = undefined;
-    const layout = layouts.layoutOf({
-      view: target.view,
-      choice: target.choice,
-      opened: target.opened,
-      scene: sceneOf(target),
-    });
-    target.laid = layout;
+  const render = (anchor?: FunctionId): Promise<void> => {
+    const { view, choice, opened, scene } = states.frame();
+    const layout = layouts.layoutOf({ view, choice, opened, scene });
+    laidByView.set(view, layout);
     return layouts.whileBusy(async () => {
-      paint(target, await layout, anchor);
+      paint(view, await layout, anchor);
     });
+  };
+
+  const renderChange = (change: () => boolean, anchor?: FunctionId): Promise<void> => {
+    const before = choiceTextOf(states.frame().choice);
+    if (!change()) return layouts.idle();
+    if (choiceTextOf(states.frame().choice) !== before) tellChoice();
+    return render(anchor);
   };
 
   const highlight = (id: FunctionId | undefined): void => {
@@ -234,60 +177,35 @@ export const interactionOf = (
     if (!overviewMapCollapsed) keepSelectionInView();
   };
 
-  const show = (ids: readonly FunctionId[], anchor?: FunctionId): Promise<void> => {
-    const levels = openLevelAt(current)?.levels;
-    const fresh = ids.filter(
-      (id) =>
-        !current.opened.has(id) &&
-        functionBoxOf(id) === undefined &&
-        levels?.fileOf(id) === undefined,
-    );
-    if (fresh.length === 0) return layouts.idle();
-    for (const id of fresh) current.opened.add(id);
-    return render(current, anchor, ids[0]);
-  };
+  const show = (ids: readonly FunctionId[], anchor?: FunctionId): Promise<void> =>
+    renderChange(() => states.openNextHops(ids), anchor);
 
-  const clearNextHops = (): Promise<void> => {
-    if (current.opened.size === 0) return layouts.idle();
-    current.opened.clear();
-    return render(current);
-  };
+  const clearNextHops = (): Promise<void> => renderChange(states.clearNextHops);
 
   const choose = (choice: Choice): Promise<void> => {
-    current.choice = choice;
-    if (choice.kind !== 'level') current.opened.clear();
-    drawn = undefined;
-    for (const handler of choiceHandlers) handler(current.view, choice);
-    return render(current);
-  };
-
-  const reveal = (id: FunctionId): Promise<void> => {
-    if (functionBoxOf(id) !== undefined) return layouts.idle();
-    const file = openLevelAt(current)?.levels.fileOf(id);
-    const choice: Choice | undefined =
-      file === undefined ? current.view.choiceShowing?.(data, id) : { kind: 'level', path: file };
-    return choice === undefined ? show([id]) : choose(choice);
+    states.choose(choice);
+    tellChoice();
+    return render();
   };
 
   const open = async (id: FunctionId): Promise<void> => {
-    await reveal(id);
-    const box = functionBoxOf(id);
+    await renderChange(() => states.reveal(id));
+    const box = states.functionBoxOf(id);
     if (box === undefined) return;
     drawing.camera.focus(id);
     select(box);
   };
 
   const showView = (name: string): Promise<void> => {
-    const target = states.find(({ view }) => view.name === name);
-    if (target === undefined || target === current) return layouts.idle();
-    current = target;
+    if (!states.showView(name)) return layouts.idle();
+    const view = states.currentView();
     tabBar.select(name);
-    for (const handler of viewHandlers) handler(target.view);
-    tellOverLimit(target.over);
-    const { laid } = target;
-    if (laid === undefined) return render(target);
+    for (const handler of viewHandlers) handler(view);
+    tellOverLimit(states.frame().over);
+    const laid = laidByView.get(view);
+    if (laid === undefined) return render();
     return layouts.whileBusy(async () => {
-      paint(target, await laid);
+      paint(view, await laid);
     });
   };
 
@@ -299,7 +217,7 @@ export const interactionOf = (
       void showView(name);
     },
   );
-  tabBar.select(current.view.name);
+  tabBar.select(states.currentView().name);
 
   const page: Omit<ReaderPage, 'sources'> = {
     data,
@@ -319,9 +237,9 @@ export const interactionOf = (
     onChoiceChange: (handler) => {
       choiceHandlers.push(handler);
     },
-    currentView: () => current.view,
-    openLevel: () => openLevelAt(current),
-    hasNextHops: () => current.opened.size > 0,
+    currentView: states.currentView,
+    openLevel: states.openLevel,
+    hasNextHops: () => states.frame().opened.size > 0,
     clearNextHops,
     onOverLimitChange: (handler) => {
       overLimitHandlers.push(handler);
@@ -342,5 +260,11 @@ export const interactionOf = (
     showView,
     choose,
   };
-  return { page, render: () => render(current) };
+  return {
+    page,
+    render: () => {
+      if (states.frame().choice !== undefined) tellChoice();
+      return render();
+    },
+  };
 };

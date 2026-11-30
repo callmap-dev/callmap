@@ -1,11 +1,10 @@
 import { choiceListOf } from '../choice-list.ts';
-import { pageFunctionsOf } from '../functions.ts';
 import type { PagePart } from '../reader-page.ts';
 import type { Choice } from '../view.ts';
 import { routeView } from '../views/route.ts';
 
 const entryPoints: PagePart = (page) => {
-  const functions = pageFunctionsOf(page.data);
+  const { functionOf } = page.data.review;
   const entries = page.data.review.entryPoints;
   const treeFrom = (id: string): Choice => ({ kind: 'tree', from: id });
 
@@ -27,10 +26,10 @@ const entryPoints: PagePart = (page) => {
   for (const { id, reachesChange } of entries) {
     const name = document.createElement('span');
     name.className = 'entry-name';
-    name.textContent = functions.get(id)?.name ?? id;
+    name.textContent = functionOf(id)?.name ?? id;
     const file = document.createElement('span');
     file.className = 'entry-file';
-    file.textContent = functions.get(id)?.file ?? '';
+    file.textContent = functionOf(id)?.file ?? '';
     const button = choices.buttonOf(treeFrom(id), name, ' ', file);
     if (reachesChange) {
       const change = document.createElement('span');

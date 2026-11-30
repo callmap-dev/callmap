@@ -19,6 +19,9 @@ export const choiceKeyOf = (choice: Choice): string => {
   }
 };
 
+export const choiceTextOf = (choice: Choice | undefined): string =>
+  choice === undefined ? '' : choiceKeyOf(choice);
+
 export interface View {
   readonly name: string;
   readonly callLimitOf?: (data: ReaderPageData) => number;

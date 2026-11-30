@@ -107,7 +107,7 @@ func filesBelow(folder string, prefix string) ([]string, error) {
 		path := prefix + entry.Name()
 		switch {
 		case entry.IsDir():
-			if isSkippedDirectory(entry.Name()) {
+			if scope.IsSkippedDirectory(entry.Name()) {
 				continue
 			}
 			below, err := filesBelow(filepath.Join(folder, entry.Name()), path+"/")

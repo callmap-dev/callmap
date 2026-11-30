@@ -3,7 +3,8 @@ import { readGraphDocument } from '@callmap/graph-document';
 import type { GraphDocument } from '@callmap/graph-document';
 import type { ReviewInput } from '@callmap/review-input';
 import { reviewInputOfFile } from '../packages/reader-page/test/review-input-file.ts';
-import { graphDocumentProblemsOf, reviewInputProblemsOf } from './schemas.ts';
+import languages from '../packages/scope/languages.json' with { type: 'json' };
+import { graphDocumentProblemsOf, languagesProblemsOf, reviewInputProblemsOf } from './schemas.ts';
 
 const GRAPH_DOCUMENT: GraphDocument = {
   language: 'typescript',
@@ -151,5 +152,32 @@ describe('the JSON Schema of the review input', () => {
     ['no repo root', () => reviewInputWith('editor', { name: 'vscode' })],
   ])('rejects a review input with %s', (_what, inputOf) => {
     expect(reviewInputProblemsOf(inputOf())).not.toEqual([]);
+  });
+});
+
+const [firstLanguage] = languages.languages;
+
+const withLanguage = (key: string, value: unknown): unknown => ({
+  ...languages,
+  languages: [{ ...firstLanguage, [key]: value }],
+});
+
+describe('the JSON Schema of the languages data file', () => {
+  it('accepts the languages data file of the scope package', () => {
+    expect(languagesProblemsOf(languages)).toEqual([]);
+  });
+
+  it.each([
+    ['no language', { ...languages, languages: [] }],
+    ['no folders that every walk skips', { languages: languages.languages }],
+    ['a language with no extension', withLanguage('extensions', [])],
+    ['an extension with no dot', withLanguage('extensions', ['ts'])],
+    ['a marker file in a folder', withLanguage('markerFile', 'src/go.mod')],
+    ['a skipped folder with a slash', withLanguage('skippedFolders', ['a/b'])],
+    ['an empty skipped prefix', withLanguage('skippedPrefixes', [''])],
+    ['a command of no distribution', withLanguage('command', 'go')],
+    ['a field that the file does not allow', withLanguage('testGlobs', ['**/*.test.*'])],
+  ])('rejects a languages data file with %s', (_what, value) => {
+    expect(languagesProblemsOf(value)).not.toEqual([]);
   });
 });

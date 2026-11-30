@@ -1,46 +1,45 @@
+import { isFileOf, LANGUAGES, languageOf, walkSkipsFolder } from '@callmap/scope';
+import type { Language } from '@callmap/scope';
+
 export interface LanguageFiles {
   readonly name: string;
   readonly distribution: string;
   readonly claimsAnyOf: (inScope: readonly string[], files: readonly string[]) => boolean;
 }
 
-const TYPESCRIPT_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const foldersOf = (path: string): readonly string[] => path.split('/').slice(0, -1);
 
-export const TYPESCRIPT_FILES: LanguageFiles = {
-  name: 'TypeScript',
-  distribution: 'callmap-ts',
-  claimsAnyOf: (inScope) => inScope.some((path) => TYPESCRIPT_FILE.test(path)),
-};
+const nameOf = (path: string): string => path.split('/').at(-1) ?? path;
 
-const directoryOf = (path: string): string => path.split('/').slice(0, -1).join('/');
+const markerFoldersOf = (language: Language, files: readonly string[]): ReadonlySet<string> =>
+  new Set(
+    files
+      .filter((path) => nameOf(path) === language.markerFile)
+      .map((path) => foldersOf(path).join('/')),
+  );
 
-const isGoMod = (path: string): boolean => path === 'go.mod' || path.endsWith('/go.mod');
-
-/** The directories that `SkipsFolder` in callmap-go/internal/extractor/walk.go names, so the two agree. */
-const goSkipsDirectory = (name: string): boolean =>
-  name === 'vendor' ||
-  name === 'testdata' ||
-  name === 'node_modules' ||
-  name.startsWith('.') ||
-  name.startsWith('_');
-
-const goWalkReads = (path: string, moduleDirs: ReadonlySet<string>): boolean => {
-  if (!path.endsWith('.go')) return false;
-  const dirs = path.split('/').slice(0, -1);
-  if (dirs.some(goSkipsDirectory)) return false;
+const isBelowAMarkerFolder = (path: string, markerFolders: ReadonlySet<string>): boolean => {
+  const folders = foldersOf(path);
   return (
-    dirs.some((_, index) => moduleDirs.has(dirs.slice(0, index + 1).join('/'))) ||
-    moduleDirs.has('')
+    markerFolders.has('') ||
+    folders.some((_, index) => markerFolders.has(folders.slice(0, index + 1).join('/')))
   );
 };
 
-export const GO_FILES: LanguageFiles = {
-  name: 'Go',
-  distribution: 'callmap-go',
-  claimsAnyOf: (inScope, files) => {
-    const moduleDirs = new Set(files.filter(isGoMod).map(directoryOf));
-    return inScope.some((path) => goWalkReads(path, moduleDirs));
-  },
-};
+const walkReads = (language: Language, path: string, markerFolders: ReadonlySet<string>): boolean =>
+  isFileOf(language, path) &&
+  !foldersOf(path).some((folder) => walkSkipsFolder(language, folder)) &&
+  (language.markerFile === undefined || isBelowAMarkerFolder(path, markerFolders));
 
-export const LANGUAGE_FILES: readonly LanguageFiles[] = [TYPESCRIPT_FILES, GO_FILES];
+const languageFilesOf = (language: Language): LanguageFiles => ({
+  name: language.name,
+  distribution: language.command,
+  claimsAnyOf: (inScope, files) => {
+    const markerFolders = markerFoldersOf(language, files);
+    return inScope.some((path) => walkReads(language, path, markerFolders));
+  },
+});
+
+export const TYPESCRIPT_FILES: LanguageFiles = languageFilesOf(languageOf('typescript'));
+
+export const LANGUAGE_FILES: readonly LanguageFiles[] = LANGUAGES.map(languageFilesOf);

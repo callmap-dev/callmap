@@ -1,5 +1,4 @@
-import { byText } from '@callmap/review';
-import { pageFunctionsOf } from '../functions.ts';
+import { byText } from '../order.ts';
 import type { PageFunction } from '../functions.ts';
 import type { PagePart } from '../reader-page.ts';
 import { svgOf } from '../svg.ts';
@@ -35,7 +34,7 @@ const resultOf = (found: PageFunction, open: (found: PageFunction) => void): HTM
 };
 
 const search: PagePart = (page) => {
-  const candidates = [...pageFunctionsOf(page.data).values()].sort(
+  const candidates = [...page.data.review.allFunctions].sort(
     (left, right) => byText(left.name, right.name) || byText(left.file, right.file),
   );
   const open = ({ id }: PageFunction): void => {

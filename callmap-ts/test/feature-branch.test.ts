@@ -86,8 +86,7 @@ describe('callmap-ts review on a feature branch', () => {
   });
 
   it('holds the whole branch graph in the review of the data block, so the page can open more of it', () => {
-    const { review } = pageDataOf(html);
-    expect(review.branch.functions.map(({ id }) => id)).toContain(`${MONEY}#round`);
+    expect(pageDataOf(html).review.functionOf(`${MONEY}#round`)?.id).toBe(`${MONEY}#round`);
   });
 
   it('holds only the review input in the data block, with no review, no call graph and no base places', () => {

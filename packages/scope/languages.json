@@ -1,0 +1,25 @@
+{
+  "everyWalk": {
+    "skippedFolders": ["node_modules", "vendor"],
+    "skippedPrefixes": ["."]
+  },
+  "languages": [
+    {
+      "language": "typescript",
+      "name": "TypeScript",
+      "command": "callmap-ts",
+      "extensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
+      "skippedFolders": [],
+      "skippedPrefixes": []
+    },
+    {
+      "language": "go",
+      "name": "Go",
+      "command": "callmap-go",
+      "extensions": [".go"],
+      "markerFile": "go.mod",
+      "skippedFolders": ["testdata"],
+      "skippedPrefixes": ["_"]
+    }
+  ]
+}

@@ -44,8 +44,8 @@ export const entryPointsOf = (
     );
 };
 
-export const callTreeOf = (graph: CallGraph, entry: FunctionId): readonly FunctionId[] => [
-  ...reachedFrom([entry], hopsOf(graph.calls).callees),
+export const callTreeOf = (hops: Hops, entry: FunctionId): readonly FunctionId[] => [
+  ...reachedFrom([entry], hops.callees),
 ];
 
 export type RouteEntryByFunction = Readonly<Record<FunctionId, FunctionId>>;

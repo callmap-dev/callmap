@@ -1,4 +1,3 @@
-import { pageFunctionsOf } from '../functions.ts';
 import { levelsOf } from '../levels.ts';
 import type { View } from '../view.ts';
 
@@ -14,7 +13,7 @@ export const wholeProjectView: View = {
     };
   },
   choiceShowing: (data, id) => {
-    const file = pageFunctionsOf(data).get(id)?.file;
+    const file = data.review.functionOf(id)?.file;
     return { kind: 'level', path: file ?? levelsOf(data).top };
   },
 };

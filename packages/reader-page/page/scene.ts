@@ -1,5 +1,5 @@
 import type { Call, FunctionId, OpenEnd } from '@callmap/graph-document';
-import { byText } from '@callmap/review';
+import { byText } from './order.ts';
 import type { CallMark, FunctionMark, MarkedCall } from '@callmap/review';
 import type { ReaderPageData } from './data.ts';
 import type { PageFunction } from './functions.ts';

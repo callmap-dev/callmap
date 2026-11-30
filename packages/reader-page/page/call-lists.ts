@@ -1,9 +1,8 @@
 import type { FunctionId } from '@callmap/graph-document';
-import { byText } from '@callmap/review';
+import { byText } from './order.ts';
 import type { CallMark, MarkedCall } from '@callmap/review';
 import { chipOf } from './chips.ts';
 import type { ReaderPageData } from './data.ts';
-import { pageFunctionsOf } from './functions.ts';
 import type { PageFunction } from './functions.ts';
 import { eyebrowOf, spanOf } from './panel-elements.ts';
 import { byLine, callKeyOf, oneOfLabelByCallKeyOf, openEndsOfCaller } from './scene.ts';
@@ -56,12 +55,12 @@ const byName = (left: FunctionRow, right: FunctionRow): number =>
   byText(left.function.name, right.function.name) || byText(left.function.id, right.function.id);
 
 export const callListsOf = (data: ReaderPageData): CallListsOf => {
-  const functions = pageFunctionsOf(data);
+  const { functionOf } = data.review;
   const calls = data.review.allCalls;
   const oneOfLabels = oneOfLabelByCallKeyOf(data);
 
   const rowOf = (call: MarkedCall, end: FunctionId): readonly FunctionRow[] => {
-    const shown = functions.get(end);
+    const shown = functionOf(end);
     if (shown === undefined) return [];
     const notes = [CALL_NOTES[call.mark], oneOfLabels.get(callKeyOf(call))].filter(
       (note): note is string => note !== undefined,

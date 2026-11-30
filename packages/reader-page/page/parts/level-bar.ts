@@ -46,14 +46,12 @@ const levelBar: PagePart = (page) => {
     const open = page.openLevel();
     bar.hidden = open === undefined;
     if (open === undefined) return;
-    const { levels, path: level } = open;
-    const crumbs = levels.crumbsOf(level);
     list.replaceChildren(
-      ...crumbs.map(({ path, label }, index) => {
+      ...open.crumbs.map(({ path, label }, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = label;
-        if (index === crumbs.length - 1) button.setAttribute('aria-current', 'location');
+        if (index === open.crumbs.length - 1) button.setAttribute('aria-current', 'location');
         button.addEventListener('click', () => {
           void page.choose({ kind: 'level', path });
         });
@@ -62,10 +60,10 @@ const levelBar: PagePart = (page) => {
         return item;
       }),
     );
-    const { boxes, lines } = levels.sceneOf(level);
+    const { boxes, lines } = open.scene;
     summary.textContent = `${countWordsOf(boxes.length, 'box', 'boxes')} · ${countWordsOf(lines.length, 'line', 'lines')}`;
     clear.hidden = !page.hasNextHops();
-    parent = crumbs.at(-2)?.path;
+    parent = open.parent;
     up.disabled = parent === undefined;
   };
 

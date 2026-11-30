@@ -186,6 +186,9 @@ describe('a review of several languages', () => {
   });
 });
 
+const dataOf = (review: object): object =>
+  Object.fromEntries(Object.entries(review).filter(([, value]) => typeof value !== 'function'));
+
 describe('the order of a review', () => {
   it('lists functions by id and calls by caller and callee, whatever order the graphs use', () => {
     const base = graph([fn(D)]);
@@ -201,10 +204,7 @@ describe('the order of a review', () => {
 
   it('gives an empty review when the branch changes no function', () => {
     const same = graph([fn(A), fn(B)], [call(A, B)]);
-    const { functions, calls, openEnds } = same;
-    expect(reviewOf({ base: [same], branch: [same] })).toEqual({
-      base: { functions, calls, openEnds },
-      branch: { functions, calls, openEnds },
+    expect(dataOf(reviewOf({ base: [same], branch: [same] }))).toEqual({
       functions: [],
       calls: [],
       openEnds: [],
@@ -275,26 +275,6 @@ describe('the base places of a review', () => {
     expect(reviewOf({ base: [base], branch: [branch] }).basePlaces).toEqual({
       [A]: { firstLine: 3, lastLine: 5 },
       [D]: { firstLine: 30, lastLine: 32 },
-    });
-  });
-});
-
-describe('the call graphs of a review', () => {
-  it('holds the functions, the calls and the open ends of every graph document of each side', () => {
-    const E = 'lib/e.go#e';
-    const base = graph([fn(A, 'old'), fn(B)], [call(A, B)]);
-    const branch = graph([fn(A, 'new'), fn(B)]);
-    const second = { ...graph([fn(E)]), language: 'second' };
-    const review = reviewOf({ base: [base], branch: [branch, second] });
-    expect(review.base).toEqual({
-      functions: [fn(A, 'old'), fn(B)],
-      calls: [call(A, B)],
-      openEnds: [],
-    });
-    expect(review.branch).toEqual({
-      functions: [fn(A, 'new'), fn(B), fn(E)],
-      calls: [],
-      openEnds: [],
     });
   });
 });

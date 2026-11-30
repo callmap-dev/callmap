@@ -1,4 +1,4 @@
-import { appendTo } from '@callmap/review';
+import { appendTo } from './indexes.ts';
 import type { FunctionMark } from '@callmap/review';
 import { isHiddenBy } from './scene.ts';
 import type { Scene } from './scene.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Call, GraphDocument, GraphFunction } from '@callmap/graph-document';
-import { callTreeOf, entryPointsOf, reviewOf } from '../src/index.ts';
+import { entryPointsOf, reviewOf } from '../src/index.ts';
 
 const fn = (id: string): GraphFunction => {
   const [file = '', name = ''] = id.split('#');
@@ -104,21 +104,5 @@ describe('the route of each function of a review', () => {
     expect(reviewOf({ base: [document], branch: [document] }).routeEntryByFunction).toEqual({
       [C]: C,
     });
-  });
-});
-
-describe('the call tree of an entry point', () => {
-  it('holds the entry point and every function that it reaches, down to the last callee', () => {
-    const document = graph([A, B, C, D], [call(A, B), call(B, C)]);
-    expect(callTreeOf(document, A)).toEqual([A, B, C]);
-  });
-
-  it('holds each function once, so a cycle ends', () => {
-    const document = graph([A, B, C], [call(A, B), call(B, C), call(C, B), call(C, C)]);
-    expect(callTreeOf(document, A)).toEqual([A, B, C]);
-  });
-
-  it('holds only the entry point when it calls nothing', () => {
-    expect(callTreeOf(graph([A, B]), A)).toEqual([A]);
   });
 });

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GIT_ENV = {
@@ -14,7 +14,7 @@ const GIT_ENV = {
   GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
 };
 
-const git = (repo: string, ...args: readonly string[]): string =>
+export const git = (repo: string, ...args: readonly string[]): string =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: GIT_ENV }).trim();
 
 const trackedFilesOf = (repo: string): readonly string[] =>
@@ -38,4 +38,10 @@ export const fixtureRepoAt = (repo: string, fixture: string): void => {
   commitTree(repo, join(fixture, 'base'), 'base');
   git(repo, 'checkout', '--quiet', '-b', FEATURE_BRANCH);
   commitTree(repo, join(fixture, 'branch'), 'branch');
+};
+
+export const commitFile = (repo: string, path: string, text: string): void => {
+  writeFileSync(join(repo, path), text);
+  git(repo, 'add', path);
+  git(repo, 'commit', '--quiet', '--message', `write ${path}`);
 };

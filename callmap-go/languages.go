@@ -2,19 +2,11 @@ package main
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
-	"github.com/callmap-dev/callmap/callmap-go/internal/extractor"
 	"github.com/callmap-dev/callmap/callmap-go/internal/scope"
 )
-
-// isSkippedDirectory is the list of packages/scope/src/skipped.ts: the folders that no walk of a
-// review enters.
-func isSkippedDirectory(name string) bool {
-	return name == "node_modules" || name == "vendor" || strings.HasPrefix(name, ".")
-}
 
 func folderOf(path string) string {
 	if slash := strings.LastIndex(path, "/"); slash >= 0 {
@@ -23,58 +15,52 @@ func folderOf(path string) string {
 	return ""
 }
 
+func foldersOf(path string) []string {
+	folders := strings.Split(path, "/")
+	return folders[:len(folders)-1]
+}
+
+func nameOf(path string) string {
+	return path[strings.LastIndex(path, "/")+1:]
+}
+
 func isInReviewScope(path string, effective []string) bool {
-	folders := strings.Split(path, "/")
-	return !slices.ContainsFunc(folders[:len(folders)-1], isSkippedDirectory) && scope.InScope(path, effective)
+	return !slices.ContainsFunc(foldersOf(path), scope.IsSkippedDirectory) && scope.InScope(path, effective)
 }
 
-func isGoMod(path string) bool {
-	return path == "go.mod" || strings.HasSuffix(path, "/go.mod")
-}
-
-func goWalkReads(path string, moduleFolders map[string]bool) bool {
-	if !strings.HasSuffix(path, ".go") {
-		return false
-	}
-	folders := strings.Split(path, "/")
-	folders = folders[:len(folders)-1]
-	if slices.ContainsFunc(folders, extractor.SkipsFolder) {
-		return false
-	}
+func isBelowAMarkerFolder(path string, markerFolders map[string]bool) bool {
+	folders := foldersOf(path)
 	for index := range folders {
-		if moduleFolders[strings.Join(folders[:index+1], "/")] {
+		if markerFolders[strings.Join(folders[:index+1], "/")] {
 			return true
 		}
 	}
-	return moduleFolders[""]
+	return markerFolders[""]
 }
 
-func readsGoFiles(inScope []string, files []string) bool {
-	moduleFolders := map[string]bool{}
+func walkReads(language scope.Language, path string, markerFolders map[string]bool) bool {
+	return language.HoldsFile(path) &&
+		!slices.ContainsFunc(foldersOf(path), language.WalkSkipsFolder) &&
+		(language.MarkerFile == "" || isBelowAMarkerFolder(path, markerFolders))
+}
+
+func claimsAnyOf(language scope.Language, inScope []string, files []string) bool {
+	markerFolders := map[string]bool{}
 	for _, path := range files {
-		if isGoMod(path) {
-			moduleFolders[folderOf(path)] = true
+		if nameOf(path) == language.MarkerFile {
+			markerFolders[folderOf(path)] = true
 		}
 	}
-	return slices.ContainsFunc(inScope, func(path string) bool { return goWalkReads(path, moduleFolders) })
+	return slices.ContainsFunc(inScope, func(path string) bool { return walkReads(language, path, markerFolders) })
 }
 
-type otherLanguage struct {
-	name         string
-	distribution string
-	file         *regexp.Regexp
-}
+var goFiles = scope.LanguageOf("go")
 
-// The files of the languages of the other distributions, as docs/command-contract.md gives them.
-var otherLanguages = []otherLanguage{
-	{name: "TypeScript", distribution: "callmap-ts", file: regexp.MustCompile(`\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)},
-}
-
-func otherLanguageLinesOf(inScope []string) []string {
+func otherLanguageLinesOf(inScope []string, files []string) []string {
 	lines := []string{}
-	for _, other := range otherLanguages {
-		if slices.ContainsFunc(inScope, other.file.MatchString) {
-			lines = append(lines, fmt.Sprintf("%s read only the Go files. Run %s review for the %s files.", command, other.distribution, other.name))
+	for _, other := range scope.Languages {
+		if other.Language != goFiles.Language && claimsAnyOf(other, inScope, files) {
+			lines = append(lines, fmt.Sprintf("%s read only the %s files. Run %s review for the %s files.", command, goFiles.Name, other.Command, other.Name))
 		}
 	}
 	return lines
