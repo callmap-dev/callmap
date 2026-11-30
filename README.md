@@ -9,25 +9,25 @@ It reads a branch of a TypeScript or Go repo and writes one HTML page for the co
   <img alt="The Diff view of the review fixture, with the changed function receipt selected and its diff in the code panel." src="docs/screenshots/diff-view-light.png">
 </picture>
 
-[Open the sample page](https://callmap-dev.github.io/callmap/) to try the page in the browser with no install. It shows the review fixture of this repo. `npm run sample-page` makes it again.
+[Open the sample page](https://callmap-dev.github.io/callmap/) to try it in the browser with no install. It shows the review fixture of this repo, and `npm run sample-page` builds it again.
 
 ## Try it
 
-Callmap has one distribution for each language. Each one reads only the files of its language, so it needs no tool of another language. Install the one of your language:
+Callmap has one distribution for each language. Each one reads only its own language, so it needs no tools for other languages. Install the one for your language:
 
 | Language                  | Distribution | Install                                                   | Needs              |
 | ------------------------- | ------------ | --------------------------------------------------------- | ------------------ |
 | TypeScript and JavaScript | `callmap-ts` | `npm install --global callmap-ts`, or `npx callmap-ts`    | Node 22.18 or later |
 | Go                        | `callmap-go` | `go install github.com/callmap-dev/callmap/callmap-go@latest` | `go` 1.26 or later |
 
-Check out the branch, then run the review in its repo, for example:
+Check out the branch and run the review in the repo:
 
 ```sh
 npx callmap-ts review
 callmap-go review
 ```
 
-The page opens in the browser. If the branch also holds files of another language, the command prints one line that names the distribution for them. [callmap-ts](callmap-ts/README.md) and [callmap-go](callmap-go/README.md) tell more about each one.
+The page opens in your browser. If the branch also has files in another language, the command prints a line that names the distribution for them. The [callmap-ts](callmap-ts/README.md) and [callmap-go](callmap-go/README.md) READMEs describe each distribution.
 
 The npm package `@callmap/cli` with the command `callmap` is deprecated. Use `callmap-ts` in its place.
 
@@ -52,7 +52,7 @@ Callmap never guesses a call. A call that the checker cannot prove is an open en
 
 ## Options
 
-Every distribution takes the same command and the same flags. Only `callmap-ts` takes `--tsconfig`.
+Every distribution takes the same flags, except `--tsconfig`, which only `callmap-ts` takes.
 
 ```sh
 callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--no-cache] [--editor vscode|jetbrains] [--tests]
@@ -71,7 +71,7 @@ callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <fi
 | `--editor <name>`   | The editor that the editor link on each function opens: `vscode` or `jetbrains`.        | `vscode`                                         |
 | `--tests`           | Reads the test files too.                                                               | The test files stay out                          |
 
-A backend in a subfolder of a monorepo, with its generated files left out:
+For example, to review a backend in a monorepo subfolder and leave out its generated files:
 
 ```sh
 callmap-ts review --tsconfig server/tsconfig.json --scope 'server/src/**' --scope '!**/*.generated.ts'
@@ -81,22 +81,15 @@ callmap-ts review --tsconfig server/tsconfig.json --scope 'server/src/**' --scop
 
 ## Ask Claude for a review
 
-This repo is also a Claude Code plugin marketplace. Its plugin `callmap` holds a skill that runs the review command of the distribution of the repo and opens the page. Install the plugin once in Claude Code:
+This repo is also a Claude Code plugin marketplace. Its `callmap` plugin has a skill that runs the right distribution for the repo and opens the page. Install the plugin once in Claude Code:
 
 ```sh
 /plugin install callmap --marketplace callmap-dev/callmap
 ```
 
-Then ask Claude for a Callmap review of the branch. The skill needs the distribution of your language from the install step.
+Then ask Claude for a Callmap review of the branch. The skill needs the distribution for your language, so install it first.
 
-## More
-
-To use Callmap:
-
-- [The reader page](docs/reader-page.md) describes the views, the levels, the zoom and the keys.
-- [The review command](docs/review-command.md) describes the distributions, the base, the cache and the scope.
-
-To change Callmap:
+## Change Callmap
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) tells how to set up a clone, and [the checks](docs/checks.md) tell how to check a change.
 - [The packages](docs/packages.md) describe the core, the reader page, the distributions and the build.
@@ -105,4 +98,4 @@ To change Callmap:
 
 ## License
 
-Callmap has the [MIT license](LICENSE).
+[MIT](LICENSE).
