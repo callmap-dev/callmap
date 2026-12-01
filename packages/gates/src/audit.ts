@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { reviewInputOfPage, unpackedSourcesOf } from '@callmap/review-input';
 import { auditSheetOf, verdictCountOf } from './audit-sheet.ts';
 import { checkerOf } from './checker.ts';
@@ -98,6 +99,7 @@ const writeAuditSheet = async (settings: AuditSettings): Promise<void> => {
     seed: settings.seed,
     count: settings.count,
   };
+  mkdirSync(dirname(settings.out), { recursive: true });
   writeFileSync(settings.out, auditSheetOf(head, sample, input.branch));
   process.stdout.write(`${settings.out}\n`);
 };

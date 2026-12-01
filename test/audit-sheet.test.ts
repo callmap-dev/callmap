@@ -147,6 +147,23 @@ describe('the audit command', () => {
     expect(sectionsOf(audit.sheet).size).toBe(5);
   });
 
+  it('writes the audit sheet into a folder that does not exist yet', () => {
+    const out = join(tempDir('callmap-audit-'), '2026-11-30-audit-of-callmap-ts', 'audit-sheet.md');
+    const finished = runAudit(
+      typescriptPage,
+      ...HEAD_FLAGS,
+      '--seed',
+      '7',
+      '--count',
+      '5',
+      '--out',
+      out,
+    );
+    expect(finished.stderr).toBe('');
+    expect(finished.status).toBe(0);
+    expect(readFileSync(out, 'utf8')).toMatch(/^# Audit sheet\n/);
+  });
+
   it('gives a byte-identical sheet for the same page and the same seed, and another sample for another seed', () => {
     const first = sheetOf(typescriptPage, '--seed', '42', '--count', '5');
     expect(sheetOf(typescriptPage, '--seed', '42', '--count', '5')).toBe(first);
