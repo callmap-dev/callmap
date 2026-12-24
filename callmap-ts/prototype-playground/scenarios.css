@@ -1,0 +1,87 @@
+:root { color-scheme: light dark; --font-ui: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; --paper: #fff; --canvas: #f6f7f9; --grid: #e2e5ea; --code: #fbfbfc; --ink: #1b2130; --ink-2: #465063; --muted: #5f6878; --rule: #d5d9e0; --rule-strong: #b4bbc7; --focus: #2356d1; --selected: #e6eeff; --hover: #eef1f5; --good: #17804a; --bad: #c0362c; --bad-soft: #fce6e3; --note: #94600a; --note-soft: #f9eed8; }
+@media (prefers-color-scheme: dark) { :root { --paper: #1b1f27; --canvas: #121419; --grid: #1e222a; --code: #161920; --ink: #e4e7ee; --ink-2: #b3bac7; --muted: #8d96a6; --rule: #2c323d; --rule-strong: #454d5b; --focus: #7ea6ff; --selected: #1d2a47; --hover: #242a35; --good: #4bc17d; --bad: #ff7d73; --bad-soft: #3b1a19; --note: #e5a845; --note-soft: #352810; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { display: grid; grid-template: 48px minmax(0, 1fr) / 290px minmax(0, 1fr) 400px; height: 100vh; margin: 0; background: var(--paper); color: var(--ink); font: 13px/1.45 var(--font-ui); }
+header { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--rule); }
+#repo { color: var(--muted); font: 12px var(--font-code); }
+nav { display: flex; gap: 4px; margin-left: auto; }
+nav a { padding: 5px 10px; border-radius: 5px; color: var(--ink-2); text-decoration: none; }
+nav a[aria-current] { background: var(--selected); color: var(--focus); font-weight: 600; }
+button, input, select, textarea { color: var(--ink); font: inherit; }
+button { min-height: 28px; padding: 0 10px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--paper); cursor: pointer; }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .5; cursor: default; }
+button.main { border-color: var(--focus); background: var(--focus); color: var(--paper); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#library { padding: 12px; overflow: auto; border-right: 1px solid var(--rule); }
+#find { width: 100%; padding: 7px 9px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--code); }
+#recording { margin: 8px 2px; color: var(--muted); font-size: 12px; }
+#library details { margin-bottom: 2px; }
+#library summary { padding: 5px 4px; border-radius: 4px; color: var(--ink-2); font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+#library summary small { color: var(--muted); font-weight: 400; }
+#library details button { display: flex; gap: 7px; width: 100%; min-height: 26px; padding: 4px 6px 4px 14px; border: 0; background: none; font-size: 12px; text-align: left; overflow-wrap: anywhere; }
+#library details button:hover { background: var(--hover); }
+#library details button[aria-current] { background: var(--selected); color: var(--focus); }
+#library .failed { color: var(--bad); }
+main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; }
+#top { display: flex; gap: 16px; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+#summary { margin: 3px 0 0; color: var(--muted); }
+#summary .bad { color: var(--bad); }
+#summary .good { color: var(--good); }
+#summary .note { color: var(--note); }
+#actions { display: flex; flex: none; gap: 6px; align-items: flex-start; }
+#actions input { width: 190px; min-height: 28px; padding: 0 8px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--code); }
+#stage { overflow: auto; background: var(--canvas) radial-gradient(var(--grid) 1px, transparent 1px) 0 0 / 20px 20px; scroll-behavior: smooth; }
+#canvas { position: relative; }
+#canvas svg { position: absolute; inset: 0; pointer-events: none; }
+#canvas path { fill: none; stroke: var(--rule-strong); stroke-width: 1.5; opacity: .45; }
+#canvas path.on { stroke: var(--good); opacity: 1; stroke-width: 2; }
+#canvas path.on.threw { stroke: var(--bad); }
+#canvas path.now { stroke: var(--focus); opacity: 1; stroke-width: 2.5; stroke-dasharray: 6 5; animation: flow .5s linear infinite; }
+#canvas path.ghost { stroke-dasharray: 2 4; }
+@keyframes flow { to { stroke-dashoffset: -11; } }
+.card { position: absolute; display: block; width: 236px; height: 58px; padding: 7px 10px; overflow: hidden; border: 1.5px solid var(--rule-strong); border-radius: 7px; background: var(--paper); text-align: left; transition: opacity .2s, border-color .2s; }
+.card b, .card span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card b { font: 600 12.5px/1.5 var(--font-code); }
+.card b small { color: var(--muted); font-weight: 400; font-size: 11px; }
+.card span { color: var(--muted); font: 11.5px/1.6 var(--font-code); }
+.card.waiting { opacity: .38; }
+.card.open { border-color: var(--focus); }
+.card.done { border-color: var(--good); }
+.card.done span { color: var(--ink-2); }
+.card.done.threw { border-color: var(--bad); background: var(--bad-soft); }
+.card.done.threw span { color: var(--bad); }
+.card.current { box-shadow: 0 0 0 3px var(--selected), 0 4px 14px rgb(0 0 0 / .18); border-color: var(--focus); }
+.card.edge { border-radius: 20px; padding-inline: 16px; }
+.card.differs { background: var(--note-soft); }
+.card.ghost { border-style: dashed; background: none; opacity: .55; }
+.card.more { border-style: dashed; color: var(--ink-2); font-size: 12px; }
+#transport { padding: 10px 16px 12px; border-top: 1px solid var(--rule); }
+#narration { min-height: 20px; margin: 0 0 8px; overflow: hidden; font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+#narration code { font: 600 12.5px var(--font-code); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-2); }
+#play { min-width: 68px; border-color: var(--focus); background: var(--focus); color: var(--paper); font-weight: 600; }
+#seek { flex: 1; min-width: 120px; accent-color: var(--focus); }
+#count { min-width: 62px; font-variant-numeric: tabular-nums; }
+.controls select { min-height: 28px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--paper); }
+#inspector { padding: 14px 16px; overflow: auto; border-left: 1px solid var(--rule); }
+#inspector h2 { margin: 0; font: 600 14px var(--font-code); overflow-wrap: anywhere; }
+#inspector h3 { margin: 16px 0 4px; font-size: 12px; }
+#inspector .place { display: flex; gap: 8px; justify-content: space-between; margin: 4px 0 0; color: var(--muted); font: 11px var(--font-code); overflow-wrap: anywhere; }
+#inspector .place a { flex: none; color: var(--focus); font: 12px var(--font-ui); text-decoration: none; }
+#inspector .name { margin: 6px 0 2px; color: var(--muted); font: 11.5px var(--font-code); }
+pre { max-height: 150px; margin: 0; padding: 8px; overflow: auto; border-radius: 5px; background: var(--code); border: 1px solid var(--rule); font: 11.5px/1.5 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.threw { border-color: var(--bad); color: var(--bad); }
+pre.source { max-height: none; padding: 8px 0; white-space: pre; overflow-x: auto; }
+pre.source span { display: block; min-width: max-content; padding: 0 8px; border-left: 3px solid transparent; }
+pre.source .ran { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+pre.source .idle { border-color: var(--rule-strong); opacity: .6; }
+.hint { color: var(--muted); }
+.what-if { margin-top: 16px; padding: 10px 12px 12px; border: 1px solid var(--note); border-radius: 7px; }
+.what-if h3 { margin: 0 0 6px; }
+.what-if select { width: 100%; min-height: 28px; margin-bottom: 6px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--paper); }
+.what-if textarea { width: 100%; max-height: 260px; padding: 6px 8px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--code); font: 12px/1.45 var(--font-code); resize: vertical; field-sizing: content; }
+.what-if button { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { #canvas path.now { animation: none; } #stage { scroll-behavior: auto; } }

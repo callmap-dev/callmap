@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Callmap scenarios</title>
+<link rel="stylesheet" href="/scenarios.css">
+<script src="/scenarios.js" type="module"></script>
+</head>
+<body>
+<header>
+<strong>Callmap</strong><span id="repo"></span>
+<nav aria-label="Pages"><a href="/scenarios" aria-current="page">Scenarios</a><a href="/">Map</a><a href="/notebook">Notebook</a></nav>
+</header>
+<aside id="library" aria-label="Scenarios">
+<input id="find" type="search" placeholder="Find a scenario" aria-label="Find a scenario">
+<p id="recording" role="status"></p>
+<div id="groups"></div>
+</aside>
+<main>
+<div id="top"><div><h1 id="title">Pick a scenario</h1><p id="summary">A scenario is one real run of your code. Pick a test, a route or a saved run on the left.</p></div><div id="actions"></div></div>
+<div id="stage" tabindex="0" aria-label="Calls of the scenario"><div id="canvas"></div></div>
+<div id="transport" hidden>
+<p id="narration" role="status"></p>
+<div class="controls">
+<button id="first" type="button" aria-label="Go to the start">⏮</button>
+<button id="back" type="button" aria-label="One step back">◀</button>
+<button id="play" type="button">Play</button>
+<button id="next" type="button" aria-label="One step on">▶</button>
+<input id="seek" type="range" min="0" value="0" aria-label="Step">
+<span id="count"></span>
+<label>Speed <select id="speed"><option value="1600">Slow</option><option value="800" selected>Normal</option><option value="250">Fast</option></select></label>
+<label><input id="ghosts" type="checkbox" checked> Show calls that did not run</label>
+</div>
+</div>
+</main>
+<aside id="inspector" aria-label="Step"><p class="hint">Click a call to see what went in, what came out, and its code.</p></aside>
+</body>
+</html>
