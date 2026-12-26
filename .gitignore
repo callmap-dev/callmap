@@ -3,4 +3,5 @@ dist/
 out/
 site/
 .env
-.claude/
+.claude/*
+!.claude/skills/
