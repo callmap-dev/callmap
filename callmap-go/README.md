@@ -14,7 +14,7 @@ This installs the `callmap-go` command. A review needs no network after that. Th
 
 ## Platforms
 
-`callmap-go` supports Linux and macOS. The CI runs its tests and its conformance suite on both. Windows is not tested.
+`callmap-go` supports Linux only. The CI runs its tests and its conformance suite on Linux. macOS and Windows are not tested.
 
 ## Run times
 

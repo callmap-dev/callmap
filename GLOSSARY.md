@@ -218,8 +218,12 @@ _Avoid_: context function, related function
 
 ### Play
 
+**Extension**:
+The VS Code extension that shows the review and the play engine. ADR-0045 makes it the only product. It is not built yet, so a distribution still ships the review.
+_Avoid_: plugin, add-on
+
 **Play engine**:
-The process that the `play` command of a distribution starts. It runs the tests of the repo, records each one and plays it again with a plan. It has no page. An editor extension starts it and shows what it gives. ADR-0045 records it.
+The process that the extension starts for one language. It runs the tests of the repo, records each one and plays it again with a plan. It has no page. ADR-0045 records it.
 _Avoid_: playground, runner, server
 
 **Scenario**:

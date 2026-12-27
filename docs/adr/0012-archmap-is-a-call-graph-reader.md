@@ -4,7 +4,7 @@
 
 > Changed in part by ADR-0043. Callmap reads no Ruby, because Ruby has no type checker.
 
-> Changed in part by ADR-0045. Callmap gets a second job: the play engine runs the tests of a repo, and an editor shows the runs. The engine can give a change note that an agent wrote, with a label. The `review` command does not change.
+> Changed in part by ADR-0045. Callmap becomes a VS Code extension, and the HTML page goes when the extension does its work. The play engine runs the tests of a repo. It can give a change note that an agent wrote, with a label.
 
 Archmap is a CLI that reads a repo with its language's own tools, builds the call graph of its functions, and writes one self-contained HTML page. The first command is `archmap review`: it shows each function that a branch changed, one hop of callers and callees around it, and the calls the branch added or removed. No model draws, proposes, labels or checks anything.
 

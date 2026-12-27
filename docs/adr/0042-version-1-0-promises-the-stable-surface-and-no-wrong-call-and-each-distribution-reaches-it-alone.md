@@ -7,6 +7,11 @@
 > - The audit gate has no `mastodon/mastodon`. The audit repos are `apache/echarts` and `go-gitea/gitea`.
 > - The 2 consequences about `callmap-rb` no longer apply.
 
+> Changed in part by ADR-0045:
+>
+> - Decision 9 has Linux only, and the CI gate has no macOS job.
+> - The VS Code extension becomes the only product. A later ADR defines its version 1.0.
+
 Version 1.0 has one definition for the 3 distributions. Each distribution reaches it on its own date, when it passes its gates. The owner made these decisions in the grilling of 2026-11-20.
 
 ## Decisions
