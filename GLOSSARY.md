@@ -82,6 +82,10 @@ _Avoid_: parser, analyzer, scanner
 The Callmap that the package manager of one language installs: the npm package or the Go module. It reads only the files of its own language, so its user needs no tool of another language. A branch that changes 2 languages gives one reader page for each language. Every distribution writes its page with the same page code.
 _Avoid_: library, port, edition
 
+**Review engine**:
+A distribution that the VS Code extension carries. The extension starts it as a child process, and it prints the review input on standard output.
+_Avoid_: backend, server, worker
+
 **Graph document**:
 What one extractor emits for one repo: its files, its functions, its calls, its open ends, the scope it was built under, the checker that proved its calls, and its missing packages when the extractor looks for them.
 _Avoid_: graph JSON, payload, manifest
@@ -121,6 +125,14 @@ _Avoid_: spec file, test code
 **Reader page**:
 The one self-contained HTML file that the review command of a distribution writes. It holds the whole call graph in scope as data, so the reader can open more of it with no server.
 _Avoid_: report, dashboard, artifact
+
+**Map**:
+The reader page in an editor tab of VS Code. The extension opens one map for each language that the branch changed. The word is for this tab only, and never for the call graph.
+_Avoid_: webview, preview
+
+**Function list**:
+The changed functions of the branch in the side bar of VS Code, below their files, each with its mark. A click selects the function on the map and opens its file.
+_Avoid_: tree, outline
 
 **Page template**:
 The HTML shell of the reader page, with the page style and the page script inlined. Its data block holds the marker `{{CALLMAP_REVIEW_INPUT}}` in place of the JSON. A distribution writes each reader page from the page template: it puts the escaped review input at the marker of the data block and changes no other byte.

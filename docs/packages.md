@@ -39,12 +39,26 @@ The distribution `callmap-ts` lives in `callmap-ts/`, an npm workspace of the re
 
 The distribution `callmap-go` is the Go module `github.com/callmap-dev/callmap/callmap-go` in `callmap-go/`. Its main package at the root of the module is the review command `callmap-go`. The Go extractor is its package `internal/extractor`, and the command runs it in its own process, so no build runs on the first run. The extractor resolves each call with `go/types`. Its package `internal/scope` holds the scope globs, the test globs and the language file rules. The module commits a copy of the page template, of `packages/scope/test-globs.json` and of `packages/scope/languages.json` for `go:embed`, because `go install` builds from the files of the module only. A `callmap-go/v*` tag releases it. `callmap-go/README.md` tells how to prepare a release.
 
+## The VS Code extension
+
+The extension lives in `callmap-vscode/`, an npm workspace of the repo. It carries both distributions and starts them as review engines, as ADR-0047 records. It holds no language knowledge.
+
+- `src/changed-languages.ts` finds the languages that the branch changed, with the git code and the language rules of `callmap-ts`.
+- `src/engine.ts` starts a review engine with `review --print-input` and reads the review input.
+- `src/callmap.ts` holds the commands. `src/function-list.ts` holds the function list, and `src/review-maps.ts` holds the maps.
+- `build.ts` bundles the extension into one file, and puts the page template and both distributions next to it.
+
+The page finds out in `packages/reader-page/page/webview-host.ts` that it runs in VS Code. `page/page-messages.ts` holds each message between the page and the extension.
+
+## The guard over the imports
+
 `test/core-is-language-blind-and-pure.test.ts` reads the imports of the core packages, of the reader page and of `callmap-ts`:
 
 - It holds the core away from the filesystem and from any language name.
 - It keeps the page script off every Node built-in.
 - It holds the TypeScript extractor to the opposite.
 - It keeps the command of `callmap-ts` from parsing any source.
+- It keeps every language name out of the VS Code extension.
 
 ## The extractors
 
