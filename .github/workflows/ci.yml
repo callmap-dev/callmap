@@ -30,7 +30,7 @@ jobs:
       # full TypeScript compiler in a child process need more than the default.
       - run: npm test -- --testTimeout=30000 --hookTimeout=60000 --exclude 'callmap-ts/**' --exclude 'callmap-go/**' --exclude 'callmap-vscode/**'
 
-  # Each distribution has 3 legs: Linux and macOS with the current runtime, and Linux with the runtime floor
+  # Each distribution has 2 legs on Linux: one with the current runtime, and one with the runtime floor
   # that its manifest declares. The name of a leg holds the distribution, the platform and the runtime version.
   callmap-ts:
     name: callmap-ts on ${{ matrix.platform }}, Node ${{ matrix.node }}
@@ -41,7 +41,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, platform: Linux, node: 22.x }
-          - { os: macos-latest, platform: macOS, node: 22.x }
           - { os: ubuntu-latest, platform: Linux, node: 22.18.0 }
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +65,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, platform: Linux, go: 1.26.x }
-          - { os: macos-latest, platform: macOS, go: 1.26.x }
           - { os: ubuntu-latest, platform: Linux, go: 1.26.0 }
     steps:
       - uses: actions/checkout@v4

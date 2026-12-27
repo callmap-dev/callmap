@@ -46,12 +46,12 @@ If it finds no Chromium, the command fails and tells you how to get one.
 
 ## The CI legs of each distribution
 
-Each pull request and each push to `master` runs `.github/workflows/ci.yml` in GitHub Actions. The `lint and test` job runs on Linux with Node 22. It runs `npm ci`, `npm run lint` and the tests of the core and of the page. Each distribution has its own job for its tests, a matrix of 3 legs. The name of a leg holds the distribution, the platform and the runtime version, so a red leg shows where the break is:
+Each pull request and each push to `master` runs `.github/workflows/ci.yml` in GitHub Actions. The `lint and test` job runs on Linux with Node 22. It runs `npm ci`, `npm run lint` and the tests of the core and of the page. Each distribution has its own job for its tests, a matrix of 2 legs on Linux. The name of a leg holds the distribution, the platform and the runtime version, so a red leg shows where the break is:
 
-| Distribution | Linux, current runtime           | macOS, current runtime           | Linux, runtime floor                |
-| ------------ | -------------------------------- | -------------------------------- | ----------------------------------- |
-| `callmap-ts` | `callmap-ts on Linux, Node 22.x` | `callmap-ts on macOS, Node 22.x` | `callmap-ts on Linux, Node 22.18.0` |
-| `callmap-go` | `callmap-go on Linux, Go 1.26.x` | `callmap-go on macOS, Go 1.26.x` | `callmap-go on Linux, Go 1.26.0`    |
+| Distribution | Current runtime                  | Runtime floor                       |
+| ------------ | -------------------------------- | ----------------------------------- |
+| `callmap-ts` | `callmap-ts on Linux, Node 22.x` | `callmap-ts on Linux, Node 22.18.0` |
+| `callmap-go` | `callmap-go on Linux, Go 1.26.x` | `callmap-go on Linux, Go 1.26.0`    |
 
 Each leg runs the tests of the distribution and then its conformance suite:
 

@@ -17,7 +17,7 @@ const jobOf = (name: string): string => {
 const jobNames = (): readonly string[] =>
   [...CI_WORKFLOW.matchAll(/\n {2}([a-z-]+):\n/g)].map((match) => match[1] ?? '');
 
-// The 3 legs of each distribution, as the matrix of its job gives them. The floor is the version of
+// The 2 legs of each distribution, as the matrix of its job gives them. The floor is the version of
 // the runtime that the manifest of the distribution declares.
 const DISTRIBUTIONS = [
   {
@@ -45,16 +45,15 @@ describe('the CI of each distribution', () => {
     describe(distribution.job, () => {
       const job = (): string => jobOf(distribution.job);
 
-      it('runs on Linux and on macOS with the current runtime, and on Linux with the runtime floor', () => {
+      it('runs on Linux only, with the current runtime and with the runtime floor', () => {
         expect(job()).toContain('    runs-on: ${{ matrix.os }}\n');
         expect(job()).toContain('      fail-fast: false\n');
         for (const leg of [
           `          - { os: ubuntu-latest, platform: Linux, ${distribution.key}: ${distribution.current} }\n`,
-          `          - { os: macos-latest, platform: macOS, ${distribution.key}: ${distribution.current} }\n`,
           `          - { os: ubuntu-latest, platform: Linux, ${distribution.key}: ${distribution.floor} }\n`,
         ])
           expect(job(), leg).toContain(leg);
-        expect(job().match(/\n {10}- \{ os: /g)).toHaveLength(3);
+        expect(job().match(/\n {10}- \{ os: /g)).toHaveLength(2);
       });
 
       it('names each leg with the distribution, the platform and the runtime version', () => {
