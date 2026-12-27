@@ -1,11 +1,19 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    // VS Code gives the module `vscode` to an extension, and npm has only its types.
+    alias: {
+      vscode: fileURLToPath(new URL('callmap-vscode/test/fake-vscode.ts', import.meta.url)),
+    },
+  },
   test: {
     include: [
       'packages/*/test/**/*.test.ts',
       'callmap-ts/test/**/*.test.ts',
       'callmap-go/test/**/*.test.ts',
+      'callmap-vscode/test/**/*.test.ts',
       'test/**/*.test.ts',
     ],
     environment: 'node',

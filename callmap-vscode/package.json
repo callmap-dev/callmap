@@ -1,0 +1,111 @@
+{
+  "name": "callmap-vscode",
+  "displayName": "Callmap",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "callmap",
+  "description": "Callmap in VS Code: the review of a branch as a list and a map of its changed functions.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/callmap-dev/callmap.git",
+    "directory": "callmap-vscode"
+  },
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "files": [
+    "dist",
+    "icons",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "vscode": "^1.104.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "A review runs git and the tools of the language in the repo."
+    },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "callmap",
+          "title": "Callmap",
+          "icon": "icons/callmap.svg"
+        }
+      ]
+    },
+    "views": {
+      "callmap": [
+        {
+          "id": "callmap.changedFunctions",
+          "name": "Changed functions",
+          "icon": "icons/callmap.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "callmap.openReview",
+        "title": "Open the review",
+        "category": "Callmap",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "callmap.refreshReview",
+        "title": "Refresh the review",
+        "category": "Callmap",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "callmap.showFunction",
+        "title": "Show the function"
+      },
+      {
+        "command": "callmap.showNotes",
+        "title": "Show the notes of the review",
+        "category": "Callmap"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "callmap.openReview",
+          "group": "navigation@1",
+          "when": "view == callmap.changedFunctions"
+        },
+        {
+          "command": "callmap.refreshReview",
+          "group": "navigation@2",
+          "when": "view == callmap.changedFunctions"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "callmap.showFunction",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node build.ts",
+    "vsix": "node build.ts && mkdir -p out && vsce package --target linux-x64 --no-dependencies --out out/callmap-linux-x64.vsix"
+  },
+  "devDependencies": {
+    "@callmap/graph-document": "*",
+    "@callmap/reader-page": "*",
+    "@callmap/review": "*",
+    "@callmap/review-input": "*",
+    "@callmap/scope": "*",
+    "@types/vscode": "1.104.0",
+    "@vscode/vsce": "^4.1.1",
+    "callmap-ts": "*",
+    "rolldown": "^1.2.14"
+  }
+}
