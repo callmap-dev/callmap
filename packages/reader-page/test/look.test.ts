@@ -12,6 +12,7 @@ import {
 } from './reader-page.ts';
 import type { LoadedPage } from './reader-page.ts';
 import { readerPageOfFile } from './review-input-file.ts';
+import { contrastOf, looksOf, tokensOf } from './theme-colours.ts';
 
 const CART = 'src/cart.ts';
 const RECEIPT = `${CART}#receipt`;
@@ -76,26 +77,37 @@ beforeAll(async () => {
 
 const styleOf = (page: string): string => /<style>([\s\S]*?)<\/style>/.exec(page)?.[1] ?? '';
 
-const withoutTokens = (style: string): string =>
-  style
-    .replace(/^\s*:root\s*\{[^}]*\}/, '')
-    .replace(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{[^}]*\}\s*\}/, '');
+const withoutTokens = (style: string): string => style.replace(/^:root[^{]*\{[^}]*\}/gm, '');
 
 describe('the colours of the page', () => {
   it('takes every colour from the tokens on :root', () => {
     const style = styleOf(html);
-    expect(style).toMatch(/--paper:\s*#ffffff/);
-    expect(withoutTokens(style)).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    expect(withoutTokens(style)).not.toMatch(
+      /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|light-dark\(|var\(--vscode-/i,
+    );
+    expect(style).not.toContain('prefers-color-scheme');
   });
 
-  it('keeps --selected for the selection fill, and gives hover and focus the --hover token of light and dark mode', () => {
+  it('takes every token from the theme of VS Code, except the syntax colours, which VS Code does not give', () => {
+    const own = [...tokensOf(styleOf(html))]
+      .filter(([, value]) => /#[0-9a-f]{3,8}\b|rgba?\(|light-dark\(/i.test(value))
+      .map(([token]) => token);
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.filter((token) => !token.startsWith('--syn-'))).toEqual([]);
+  });
+
+  it('gives each colour token a colour in every theme, also in a high contrast theme, which leaves some out', () => {
     const style = styleOf(html);
-    const dark = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(
-      style,
-    )?.[1];
-    expect(style).toMatch(/^\s*:root\s*\{[^}]*--hover:\s*#[0-9a-f]{6}/);
-    expect(dark).toMatch(/--hover:\s*#[0-9a-f]{6}/);
-    const rules = [...withoutTokens(style).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const notColours = /^--(font-|radius|shadow$|fade$)/;
+    const tokens = [...tokensOf(style).keys()].filter((token) => !notColours.test(token));
+    expect(tokens).toEqual(expect.arrayContaining(['--focus', '--selected', '--edge', '--canvas']));
+    for (const look of looksOf(style))
+      for (const token of tokens)
+        expect(look.colour(token), `${token} in ${look.name}`).toBeDefined();
+  });
+
+  it('keeps --selected for the selection fill, and not for hover or focus', () => {
+    const rules = [...withoutTokens(styleOf(html)).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
     const hoverRules = rules.filter(([, selectors = '']) => /:hover|:focus/.test(selectors));
     expect(hoverRules.length).toBeGreaterThan(0);
     for (const [, selectors = '', body = ''] of hoverRules) {
@@ -110,42 +122,29 @@ describe('the colours of the page', () => {
   });
 });
 
-const tokensOfBlock = (block: string): ReadonlyMap<string, string> =>
-  new Map(
-    [...block.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/g)].map(([, token = '', value = '']) => [
-      token,
-      value,
-    ]),
-  );
-
-const luminanceOf = (hex: string): number => {
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
-    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-};
-
-const contrastOf = (first: string, second: string): number => {
-  const [light, dark] = [luminanceOf(first), luminanceOf(second)].sort((a, b) => b - a);
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
-
-describe('the warning for the missing packages', () => {
-  it.each([
-    ['light', /^\s*:root\s*\{([^}]*)\}/],
-    ['dark', /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/],
-  ])('gives its text a contrast of at least 4.5 on its fill in %s mode', (_mode, block) => {
+describe('the contrast in each theme', () => {
+  it('gives the warning for the missing packages a contrast of at least 4.5 on its fill', () => {
     const style = styleOf(html);
-    const tokens = tokensOfBlock(block.exec(style)?.[1] ?? '');
     const rule = /\.missing-packages\s*\{([^}]*)\}/.exec(style)?.[1] ?? '';
     const tokenOf = (property: string): string => {
       const token = new RegExp(`(?:^|;)\\s*${property}:\\s*var\\((--[\\w-]+)\\)`).exec(rule)?.[1];
-      const value = token === undefined ? undefined : tokens.get(token);
-      if (value === undefined) throw new Error(`no colour token for ${property}`);
-      return value;
+      if (token === undefined) throw new Error(`no colour token for ${property}`);
+      return token;
     };
-    expect(contrastOf(tokenOf('color'), tokenOf('background'))).toBeGreaterThanOrEqual(4.5);
+    for (const { name, colour } of looksOf(style))
+      expect(
+        contrastOf(colour(tokenOf('color')), colour(tokenOf('background'))),
+        name,
+      ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('gives the glyph of each mark a contrast of at least 3 on its chip', () => {
+    for (const { name, colour } of looksOf(styleOf(html)))
+      for (const mark of ['added', 'removed', 'changed'])
+        expect(
+          contrastOf(colour(`--${mark}-ink`), colour(`--${mark}-soft`)),
+          `${mark} in ${name}`,
+        ).toBeGreaterThanOrEqual(3);
   });
 });
 

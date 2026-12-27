@@ -10,6 +10,7 @@ import {
 } from './reader-page.ts';
 import type { LoadedPage } from './reader-page.ts';
 import { readerPageOfFile } from './review-input-file.ts';
+import { distanceOf, looksOf, over } from './theme-colours.ts';
 
 const CART = 'src/cart.ts';
 
@@ -264,51 +265,15 @@ describe('the size of the code panel', () => {
 });
 
 describe('the colours of the diff', () => {
-  const oklabOf = (hex: string): readonly number[] => {
-    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((start) => {
-      const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-    });
-    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    return [
-      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-    ];
-  };
-
-  const tokensOf = (block: string): ReadonlyMap<string, string> =>
-    new Map(
-      [...block.matchAll(/(--[a-z-]+)\s*:\s*(#[0-9a-f]{6})/g)].map(([, token = '', value = '']) => [
-        token,
-        value,
-      ]),
-    );
-
-  const strength = (tokens: ReadonlyMap<string, string>, token: string): number => {
-    const [base, colour] = [tokens.get('--code'), tokens.get(token)];
-    if (base === undefined || colour === undefined) throw new Error(`no ${token}`);
-    const [from, to] = [oklabOf(base), oklabOf(colour)];
-    return Math.hypot(...from.map((value, index) => value - (to[index] ?? 0)));
-  };
-
-  it.each([
-    ['light', /<style>\s*:root\s*\{([^}]*)\}/],
-    ['dark', /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/],
-  ])(
-    'gives a removed line and an added line a clear colour in %s mode, and a stronger one to the changed characters',
-    (_mode, block) => {
-      const tokens = tokensOf(block.exec(html)?.[1] ?? '');
-      const removedLine = strength(tokens, '--diff-removed-line');
-      const addedLine = strength(tokens, '--diff-added-line');
-      const removedWord = strength(tokens, '--diff-removed-word');
-      const addedWord = strength(tokens, '--diff-added-word');
-      expect(Math.min(removedLine, addedLine)).toBeGreaterThan(0.04);
-      expect(Math.min(removedWord, addedWord)).toBeGreaterThan(
-        Math.max(removedLine, addedLine) + 0.06,
-      );
-    },
-  );
+  it('gives a removed line and an added line a clear colour in each theme, and a stronger one to the changed characters', () => {
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+    for (const { name, colour } of looksOf(style)) {
+      for (const mark of ['added', 'removed']) {
+        const line = over(colour(`--diff-${mark}-line`), colour('--code'));
+        const word = over(colour(`--diff-${mark}-word`), line);
+        expect(distanceOf(colour('--code'), line), `${mark} line in ${name}`).toBeGreaterThan(0.05);
+        expect(distanceOf(line, word), `${mark} word in ${name}`).toBeGreaterThan(0.05);
+      }
+    }
+  });
 });

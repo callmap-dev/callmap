@@ -27,7 +27,7 @@
 .resolution-rate .rate-value {
   margin-left: 2px;
   color: var(--ink);
-  font: 600 26px/1 var(--font-ui);
+  font: 600 22px/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -37,13 +37,13 @@
   margin: 10px 0 8px;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--rule);
+  background: var(--frame-rule);
 }
 
 .resolution-rate .rate-bar > span {
   display: block;
   height: 100%;
-  background: var(--ink-2);
+  background: var(--progress);
 }
 
 .resolution-rate .rate-calls {

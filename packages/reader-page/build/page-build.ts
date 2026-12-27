@@ -59,7 +59,7 @@ const pageBundle = async (): Promise<PageBundle> => {
 };
 
 const pageStyle = (): string =>
-  [join(PAGE, 'page.css'), join(PAGE, 'drawing.css'), ...partsWith('.css')]
+  [join(PAGE, 'theme.css'), join(PAGE, 'page.css'), join(PAGE, 'drawing.css'), ...partsWith('.css')]
     .map((path) => readFileSync(path, 'utf8'))
     .join('\n');
 

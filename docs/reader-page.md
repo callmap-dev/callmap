@@ -1,16 +1,16 @@
 # The reader page
 
-The page is one HTML file with no network access, so it opens from a file anywhere. ELK lays out the graph, and the page draws it as SVG. Each call is a line that turns only at 90 degrees and never goes through a box. The callers stand on the left and the callees on the right. The page follows the light mode or the dark mode of the system.
+The page is one HTML file with no network access, so it opens from a file anywhere. ELK lays out the graph, and the page draws it as SVG. Each call is a line that turns only at 90 degrees and never goes through a box. The callers stand on the left and the callees on the right. The page looks like VS Code. In a browser, it has the colours of the default themes of VS Code, and follows the light mode or the dark mode of the system. In a VS Code tab, it follows the active theme.
 
 The page lays out each view and each level in a Web Worker when you open it, so the page does not freeze. The graph shows as busy until the layout ends. A busy line with "Laying out" shows only when a layout takes more than 150 ms. The page stores the file texts as one gzip block, and the browser unpacks it with `DecompressionStream` after the first view draws.
 
 Each mark is a small chip with a glyph on a neutral box. The glyph is Δ for changed, + for added, − for removed, · for neighbour, ? for an open end. So a screen full of changes stays calm, and a mark does not depend on colour alone. A removed function also has a dashed border.
 
-A click on a function selects it. The selected function is the only filled box, with a blue border. Its calls in and out get 2 px blue lines and blue count badges. An added or a removed call keeps its colour. The boxes at the other ends of these calls do not fade, and the rest fades. A click on the empty graph or the Escape key clears the selection.
+A click on a function selects it. The selected function is the only filled box, with a border in the accent colour of the theme. Its calls in and out get 2 px lines and count badges in the same colour. An added or a removed call keeps its colour. The boxes at the other ends of these calls do not fade, and the rest fades. A click on the empty graph or the Escape key clears the selection.
 
 The click also opens the code panel. It shows the function's code in a read-only editor with syntax highlighting and the file's line numbers. For a changed function, it shows a unified diff as Git does. Each removed line is red, above the added lines in green, and the exact changed characters are bold. An added function is all green, and a removed function is all red. Below the code, the lists "Called by" and "Calls" name the callers and the callees, with their marks. A click on a row selects that function.
 
-The pointer over any box shows the same highlight for that box until the pointer leaves it. The box under the pointer gets a blue border and no fill. This also works on a box that opens a level. The pointer does not open the code panel or the level.
+The pointer over any box shows the same highlight for that box until the pointer leaves it. The box under the pointer gets a border in the accent colour and no fill. This also works on a box that opens a level. The pointer does not open the code panel or the level.
 
 The top bar holds the tabs of the views, and the Diff tab shows the count of changed functions. The left panel holds the search, the resolution rate and the legend of the marks. It also holds the lists of a view and the open ends. The code panel is on the right of the graph. Each panel collapses and opens with its own button, and a drag on its inner edge changes its width. The graph keeps the selected function in view when a panel opens or closes.
 
