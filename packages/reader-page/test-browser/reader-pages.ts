@@ -14,9 +14,16 @@ export interface PageLook {
   readonly colorScheme: 'light' | 'dark';
 }
 
-const pageFileOf = async (input: ReviewInputFile): Promise<string> => {
+export interface PageHosting {
+  readonly html: (page: string) => string;
+  readonly beforeScripts: () => void;
+}
+
+const IN_A_BROWSER: PageHosting = { html: (page) => page, beforeScripts: () => undefined };
+
+const pageFileOf = async (input: ReviewInputFile, hosting: PageHosting): Promise<string> => {
   const file = join(tempDir('callmap-browser-'), 'review.html');
-  writeFileSync(file, await readerPageOfFile(input));
+  writeFileSync(file, hosting.html(await readerPageOfFile(input)));
   return pathToFileURL(file).href;
 };
 
@@ -30,6 +37,7 @@ export const settled = async (page: Page): Promise<void> => {
 
 export const readerPagesOf = <Fixture extends string>(
   inputs: Readonly<Record<Fixture, ReviewInputFile>>,
+  hosting: PageHosting = IN_A_BROWSER,
 ): ((fixture: Fixture, look: PageLook) => Promise<Page>) => {
   const pageFiles = new Map<Fixture, string>();
   let browser: Browser | undefined;
@@ -37,7 +45,7 @@ export const readerPagesOf = <Fixture extends string>(
   beforeAll(async () => {
     const executablePath = chromiumExecutable();
     for (const [fixture, input] of Object.entries(inputs) as [Fixture, ReviewInputFile][])
-      pageFiles.set(fixture, await pageFileOf(input));
+      pageFiles.set(fixture, await pageFileOf(input, hosting));
     browser = await chromium.launch({ executablePath });
   }, 120_000);
 
@@ -48,6 +56,7 @@ export const readerPagesOf = <Fixture extends string>(
   return async (fixture, look) => {
     if (browser === undefined) throw new Error('the browser did not start');
     const page = await browser.newPage(look);
+    await page.addInitScript(hosting.beforeScripts);
     await page.goto(pageFiles.get(fixture) ?? '');
     await settled(page);
     return page;

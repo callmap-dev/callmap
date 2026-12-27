@@ -8,10 +8,12 @@ import type { Laid } from './layout.ts';
 import type { FunctionBox, SceneLine } from './scene.ts';
 import type { Choice, OverLimit, View } from './view.ts';
 import type { OpenLevel } from './view-states.ts';
+import type { WebviewHost } from './webview-host.ts';
 
 export interface ReaderPage {
   readonly data: ReaderPageData;
   readonly sources: Promise<Sources>;
+  readonly host: WebviewHost | undefined;
   readonly graph: HTMLElement;
   readonly camera: Camera;
   readonly level: () => Laid;

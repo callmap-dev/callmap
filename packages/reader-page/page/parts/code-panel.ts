@@ -7,6 +7,7 @@ import { functionCodeOf } from '../functions.ts';
 import type { PageFunction } from '../functions.ts';
 import type { PagePart, ReaderPage } from '../reader-page.ts';
 import { sidePanelOf } from '../side-panel.ts';
+import type { WebviewHost } from '../webview-host.ts';
 
 const editorLinkOf = ({ data }: ReaderPage, { file, firstLine }: PageFunction): HTMLElement => {
   const link = document.createElement('a');
@@ -16,11 +17,25 @@ const editorLinkOf = ({ data }: ReaderPage, { file, firstLine }: PageFunction): 
   return link;
 };
 
+const openFileButtonOf = (host: WebviewHost, { file, firstLine }: PageFunction): HTMLElement => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'editor-link';
+  button.textContent = 'Open the file';
+  button.addEventListener('click', () => {
+    host.post({ kind: 'open-file', location: { file, line: firstLine } });
+  });
+  return button;
+};
+
+const fileOpenerOf = (page: ReaderPage, shown: PageFunction): HTMLElement =>
+  page.host === undefined ? editorLinkOf(page, shown) : openFileButtonOf(page.host, shown);
+
 const placeOf = (page: ReaderPage, shown: PageFunction): HTMLElement => {
   const place = document.createElement('p');
   place.className = 'code-place';
   place.textContent = `${shown.file}:${String(shown.firstLine)}`;
-  if (shown.mark !== 'removed') place.append(' ', editorLinkOf(page, shown));
+  if (shown.mark !== 'removed') place.append(' ', fileOpenerOf(page, shown));
   return place;
 };
 

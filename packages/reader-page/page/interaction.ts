@@ -13,7 +13,7 @@ import type { Choice, OverLimit, View } from './view.ts';
 import { viewStatesOf } from './view-states.ts';
 
 export interface Interaction {
-  readonly page: Omit<ReaderPage, 'sources'>;
+  readonly page: Omit<ReaderPage, 'sources' | 'host'>;
   readonly render: () => Promise<void>;
 }
 
@@ -219,7 +219,7 @@ export const interactionOf = (
   );
   tabBar.select(states.currentView().name);
 
-  const page: Omit<ReaderPage, 'sources'> = {
+  const page: Omit<ReaderPage, 'sources' | 'host'> = {
     data,
     graph,
     camera: drawing.camera,

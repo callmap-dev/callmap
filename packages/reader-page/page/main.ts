@@ -12,6 +12,7 @@ import { READER_VIEWS } from './reader-views.ts';
 import { sidePanelOf } from './side-panel.ts';
 import { showUnknownFormatVersion } from './unknown-format-version.ts';
 import { DIFF_LIMIT, DIFF_LIMIT_HOOK } from './views/diff.ts';
+import { webviewHostOf } from './webview-host.ts';
 
 const elementOf = (id: string): HTMLElement => {
   const element = document.getElementById(id);
@@ -50,6 +51,7 @@ export const startReaderPage = (parts: readonly PagePart[]): void => {
   const page: ReaderPage = {
     ...interactive,
     sources: firstDraw.then(() => unpackedSourcesOf(data.packedSources)),
+    host: webviewHostOf(),
   };
   const leftPanel = sidePanelOf({
     side: 'left',

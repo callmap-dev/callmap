@@ -11,6 +11,7 @@
       "types": "./build/index.ts",
       "default": "./build/index.ts"
     },
+    "./page-messages": "./page/page-messages.ts",
     "./page-template": "./build/page-template.ts"
   },
   "scripts": {
