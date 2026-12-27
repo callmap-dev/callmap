@@ -26,8 +26,7 @@ export const pageOfTemplate = (template: string, input: ReviewInput): string => 
   return parts.join(dataBlockOf(input));
 };
 
-export const reviewInputOfJson = (json: string): ReviewInput =>
-  knownReviewInput(JSON.parse(json));
+export const reviewInputOfJson = (json: string): ReviewInput => knownReviewInput(JSON.parse(json));
 
 const dataBlockJsonOf = (page: string): string => {
   const json = DATA_BLOCK.exec(page)?.[1];
