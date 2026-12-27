@@ -146,6 +146,10 @@ body {
   width: 36px;
 }
 
+.in-webview .side-panel.right {
+  max-width: calc(100vw - 276px);
+}
+
 .side-bar {
   position: absolute;
   top: 9px;

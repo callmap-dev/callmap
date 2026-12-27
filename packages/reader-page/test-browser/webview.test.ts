@@ -71,6 +71,22 @@ describe('the reader page in a webview', () => {
     );
   });
 
+  it('keeps the selected function in sight when the editor makes the page narrow', async () => {
+    const page = await readerPageOf('review', LOOK);
+    await selectFromHost(page, RECEIPT, 'receipt');
+    await page.setViewportSize({ width: 626, height: 900 });
+    await page.getByRole('button', { name: 'Open the left panel' }).waitFor();
+    await settled(page);
+    const graph = await page.locator('#graph').boundingBox();
+    const box = await page.locator(`#graph [data-box="${RECEIPT}"]`).boundingBox();
+    if (graph === null || box === null) throw new Error('the page shows no graph or no box');
+    expect(graph.width).toBeGreaterThanOrEqual(240);
+    expect(box.x).toBeGreaterThanOrEqual(graph.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(graph.x + graph.width);
+    const panel = await codePanelOf(page).boundingBox();
+    expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThanOrEqual(626);
+  });
+
   it('does nothing for a message that is not from the list of messages', async () => {
     const page = await readerPageOf('review', LOOK);
     await page.evaluate((id) => {
