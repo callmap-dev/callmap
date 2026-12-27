@@ -1,6 +1,6 @@
 # Callmap, the product record
 
-Two grilling sessions and two prototype rounds settled these product decisions in 2026-08. The grilling of 2026-10-12 to 2026-10-18 changed them. On 2026-11-29 the owner removed Ruby, as ADR-0043 records.
+Two grilling sessions and two prototype rounds settled these product decisions in 2026-08. The grilling of 2026-10-12 to 2026-10-18 changed them. On 2026-11-29 the owner removed Ruby, as ADR-0043 records. On 2026-12-27 the owner made Callmap a VS Code extension for Linux only and added the play engine, as ADR-0045 records.
 
 `GLOSSARY.md` holds the vocabulary, and `docs/adr/` holds the architectural decisions. ADR-0012 tells how the product became a call graph reader. The `archmap-prototype` repo holds the records of 2026-08 and the prototype verdicts. The measurement behind the reader is in `docs/research/2026-10-18-call-resolution/`.
 
@@ -11,9 +11,14 @@ AI writes code faster than an engineer can review it. Callmap does not replace r
 - User: the owner first, an engineer who reviews AI-written code every day on TypeScript and Go repos.
 - Daily trigger: the review of a branch, a pull request or a merge request.
 - Second use: reading any part of a repo by its calls, from the same page.
-- No AI. Static rules, the type checker of the language, prove every function and every call with no guess. So the same code always gives the same page.
+- Second job, not built yet: to understand what the code does. The play engine runs the tests of the repo and shows each call with its real values. See ADR-0045 and issue 94.
+- Product: a VS Code extension, not built yet. It takes over the review from the CLI and its HTML page.
+- Platform: Linux only.
+- No AI in the call graph. Static rules, the type checker of the language, prove every function and every call with no guess. So the same code always gives the same page.
 
 ## The MVP
+
+This is what ships today. It goes when the extension does its work, as ADR-0045 records.
 
 A CLI that writes one self-contained HTML page. See ADR-0012. Each language has its own distribution of this CLI, as ADR-0036 and ADR-0040 record:
 
@@ -27,6 +32,16 @@ Each distribution reads only the files of its own language, so its user needs no
 - **What the page holds:** the whole call graph in scope as data, so the reader can search any function and walk its calls with no server.
 - **Honesty:** the page shows the resolution rate. A call that the tools cannot resolve is an open end. A call through an interface shows as one-of calls.
 - **A thin Claude skill:** after the CLI works, a skill of about 10 lines tells Claude to run the review command of the repo's distribution and open the page. It adds no logic.
+
+## The VS Code extension
+
+This part is planned. It becomes the only product.
+
+- **The review:** the extension shows the call graph of the branch in a tab, and a function opens its real file next to it.
+- **The play engine:** a process for each language that the extension starts. It runs the tests of the repo and records each one as a scenario. It has no page.
+- **What if:** the user changes a row, a seed statement or a request value, or makes a call fail, and plays the scenario again.
+- **A change of the code:** the engine plays each scenario on the old and the new code, and marks what differs.
+- **The guard:** the code that runs cannot write to the repo, and it reaches only the addresses that the user names.
 
 ## Languages
 

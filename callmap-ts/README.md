@@ -16,7 +16,7 @@ If the scope also has files in another language, the command prints a line that 
 
 ## Platforms
 
-`callmap-ts` supports Linux and macOS. The CI runs its tests and its conformance suite on both. Windows is not tested.
+`callmap-ts` supports Linux only. The CI runs its tests and its conformance suite on Linux. macOS and Windows are not tested.
 
 ## Run times
 

@@ -6,6 +6,8 @@
 
 > Changed in part by ADR-0043. Decisions 1, 8 and 10: Callmap has 2 distributions, `callmap-ts` and `callmap-go`. `callmap-rb` does not ship.
 
+> Changed in part by ADR-0045. The VS Code extension becomes the only product, and the distributions go when the extension does their work.
+
 Callmap ships one distribution for each language: `callmap-ts` on npm, `callmap-go` as a Go module and `callmap-rb` as a gem. Each distribution reads only the files of its own language, so its user needs no tool of another language. Each distribution lives in its own repo of the GitHub org `callmaphq`. The current repo becomes `callmaphq/callmap-core` and holds what the distributions share. The owner made these decisions in a grilling on 2026-11-07.
 
 This supersedes decision 1 of ADR-0025 and its reason "One page for a mixed branch". It supersedes ADR-0026, because `callmap-ts` carries only the TypeScript extractor. It changes ADR-0021: `@callmap/cli` is no longer the one package on npm.

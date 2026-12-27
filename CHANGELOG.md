@@ -4,6 +4,7 @@ Each version of Callmap gets a section here. The changes that no version holds y
 
 ## Unreleased
 
+- Callmap supports Linux only, as ADR-0045 records. The CI has no macOS job. The commands still start on macOS, but nobody tests them there.
 - Callmap reads only a language that has a type checker, as ADR-0043 records. Ruby has none, so Callmap no longer reads Ruby. The gem `callmap-rb`, its Ruby rules and the Ruby fixture repos go. `callmap-ts` and `callmap-go` no longer name `callmap-rb`. The test globs hold no Ruby glob, so the scope of a graph document holds none either. The commit `0163871` is the last commit with Ruby. ADR-0044 gives the rule for the next language.
 - The reader page shows the warning for the missing packages below the resolution rate of the language whose branch graph document lists them. The warning gives the count and the first 5 names, and tells the reader to install the dependencies.
 - `callmap-ts review` prints one warning on standard error when an import of the branch names a package that resolves to no code. The warning gives the count, the first 5 names and tells you to install the dependencies. The exit code does not change. The graph document gets the optional field `missingPackages`, the sorted names of these packages, and the format version stays the same. A relative import that finds no file, and a package that the checkout installed, are not in the list.
