@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { GraphDocument } from '@callmap/graph-document';
 import { packedSourcesOf, REVIEW_INPUT_FORMAT_VERSION } from '@callmap/review-input';
-import type { Checkout } from '@callmap/review-input';
+import type { Checkout, ReviewInput } from '@callmap/review-input';
 import { effectiveScope, inScope, isSkippedDirectory } from '@callmap/scope';
 import type { ReviewInvocation } from './arguments.ts';
 import { throughBaseCache } from './base-cache.ts';
@@ -120,9 +120,22 @@ interface LanguageDocuments {
 }
 
 export interface FinishedReview {
-  readonly out: string;
+  /** The line on standard output: the path of the page, or the review input with `--print-input`. */
+  readonly output: string;
   readonly notes: readonly string[];
 }
+
+const writtenPageOf = async (
+  input: ReviewInput,
+  { out: typed, open }: Pick<ReviewInvocation, 'out' | 'open'>,
+): Promise<string> => {
+  const html = await readerPageOf(input);
+  const out = resolve(typed ?? defaultOutOf(input.editor.repoRoot));
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, html);
+  if (open) openInBrowser(out);
+  return out;
+};
 
 export const runReview = async (
   invocation: ReviewInvocation,
@@ -172,20 +185,15 @@ export const runReview = async (
     base: read.map(({ base }) => base),
     branch: read.map(({ branch }) => branch),
   };
-  const html = await readerPageOf({
+  const input: ReviewInput = {
     formatVersion: REVIEW_INPUT_FORMAT_VERSION,
     ...documents,
     packedSources: await packedSourcesOf(sourcesOf(root, base, documents)),
     checkout: checkoutOf(root, reviewBase, scope),
     editor: { name: invocation.editor, repoRoot: root },
-  });
-
-  const out = resolve(invocation.out ?? defaultOutOf(root));
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, html);
-  if (invocation.open) openInBrowser(out);
+  };
   return {
-    out,
+    output: invocation.printInput ? JSON.stringify(input) : await writtenPageOf(input, invocation),
     notes: [
       ...missingPackagesLinesOf(distribution, documents.branch),
       ...otherLanguageLinesOf(distribution, inScopeFiles, files),

@@ -45,6 +45,7 @@ describe('the scope that the launcher gives each extractor', () => {
         tsconfig: undefined,
         out: join(tempDir('callmap-out-'), 'review.html'),
         open: false,
+        printInput: false,
         cache: false,
         editor: 'vscode',
         tests,

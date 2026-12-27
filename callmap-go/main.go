@@ -64,8 +64,8 @@ func run(args []string) error {
 	for _, note := range finished.notes {
 		fmt.Fprintln(os.Stderr, note)
 	}
-	fmt.Println(finished.out)
-	return nil
+	_, err = fmt.Println(finished.output)
+	return err
 }
 
 func main() {

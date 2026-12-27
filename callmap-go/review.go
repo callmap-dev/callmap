@@ -136,8 +136,41 @@ func checkoutOf(root string, reviewBase base, effective []string) (checkout, err
 }
 
 type finishedReview struct {
-	out   string
-	notes []string
+	// output is the line on standard output: the path of the page, or the review input with --print-input.
+	output string
+	notes  []string
+}
+
+func writtenPageOf(input reviewInput, read invocation) (string, error) {
+	page, err := readerPageOf(input)
+	if err != nil {
+		return "", err
+	}
+	out := read.out
+	if out == "" {
+		out = defaultOutOf(input.Editor.RepoRoot)
+	}
+	if out, err = filepath.Abs(out); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(out, []byte(page), 0o644); err != nil {
+		return "", err
+	}
+	if read.open {
+		openInBrowser(out)
+	}
+	return out, nil
+}
+
+func outputOf(input reviewInput, read invocation) (string, error) {
+	if !read.printInput {
+		return writtenPageOf(input, read)
+	}
+	text, err := jsonOf(input)
+	return string(text), err
 }
 
 func runReview(read invocation) (finishedReview, error) {
@@ -191,26 +224,9 @@ func runReview(read invocation) (finishedReview, error) {
 	if input.Checkout, err = checkoutOf(root, reviewBase, effective); err != nil {
 		return finishedReview{}, err
 	}
-	page, err := readerPageOf(input)
+	output, err := outputOf(input, read)
 	if err != nil {
 		return finishedReview{}, err
 	}
-
-	out := read.out
-	if out == "" {
-		out = defaultOutOf(root)
-	}
-	if out, err = filepath.Abs(out); err != nil {
-		return finishedReview{}, err
-	}
-	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
-		return finishedReview{}, err
-	}
-	if err := os.WriteFile(out, []byte(page), 0o644); err != nil {
-		return finishedReview{}, err
-	}
-	if read.open {
-		openInBrowser(out)
-	}
-	return finishedReview{out: out, notes: append(otherLanguageLinesOf(inScope, files), notes.lines...)}, nil
+	return finishedReview{output: output, notes: append(otherLanguageLinesOf(inScope, files), notes.lines...)}, nil
 }

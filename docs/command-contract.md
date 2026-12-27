@@ -9,7 +9,7 @@ The messages below come from the code of `callmap-ts`. Another distribution prin
 Every distribution takes this command and these flags:
 
 ```
-review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--no-cache] [--editor <name>] [--tests]
+review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor <name>] [--tests]
 ```
 
 `callmap-ts` also takes `--tsconfig <file>`. No other distribution takes it.
@@ -23,6 +23,7 @@ The flags can come in any order, before or after `<repo>`. A flag that takes a v
 | `--scope <glob>` | no glob, so every file | A scope glob. The flag can come more than once. "The scope" below gives the syntax. |
 | `--out <file>` | `<temp>/callmap/review-<name>.html` | The path of the reader page. A relative path starts at the current folder. `<temp>` is the temp folder of the system. `<name>` is the name of the top folder of the repo. The command makes the missing folders. |
 | `--no-open` | the page opens | The command does not open the page. Without this flag, the system opener opens it: `open` on macOS, `xdg-open` on Linux, `rundll32 url.dll,FileProtocolHandler` on Windows. |
+| `--print-input` | the command writes the page | The command prints the review input on standard output, as one line of JSON. It writes no page and opens nothing, so `--out` and `--no-open` change nothing. "The output and the exit codes" below gives the rule. |
 | `--no-cache` | the cache is on | The command does not read the base cache and does not write to it. |
 | `--editor <name>` | `vscode` | The editor that the editor links open. The names are `vscode` and `jetbrains`. |
 | `--tests` | the tests stay out | The walk also reads the test files. "The test globs" below gives the rule. |
@@ -107,6 +108,8 @@ The line does not change the exit code. A graph document with no list, or with a
 
 The command exits with code 0 when it writes the page. It prints the absolute path of the page on standard output, as one line. Before it, it prints each note on standard error, one note on each line.
 
+With `--print-input`, the line on standard output is the review input in place of the path. It is the JSON that the data block of the page holds, but a `<` stays a `<`. The command writes no page and opens nothing. The notes, the error messages and the exit codes are the same as without the flag. A program that starts the command can read the review from its standard output, with no file and no port. ADR-0047 records the flag.
+
 The command exits with code 1 when the review cannot run. It prints one message on standard error and writes no page. It also removes the temporary worktree of the base.
 
 ## The error messages
@@ -135,7 +138,7 @@ In each message, a word in angle brackets is a value of the run.
 The usage line of `callmap-ts` is this:
 
 ```
-usage: callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--no-cache] [--editor vscode|jetbrains] [--tests]
+usage: callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor vscode|jetbrains] [--tests]
 ```
 
 The usage line names only the flags of the distribution. So the usage line of `callmap-go` has no `--tsconfig`.

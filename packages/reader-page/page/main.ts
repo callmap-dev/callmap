@@ -1,6 +1,6 @@
 import {
   DATA_BLOCK_ID,
-  reviewInputOfDataBlock,
+  reviewInputOfJson,
   UnknownFormatVersionError,
   unpackedSourcesOf,
 } from '@callmap/review-input';
@@ -26,7 +26,7 @@ const diffLimitOfPage = (): number => {
 
 const knownReviewInput = (): ReviewInput | undefined => {
   try {
-    return reviewInputOfDataBlock(elementOf(DATA_BLOCK_ID).textContent);
+    return reviewInputOfJson(elementOf(DATA_BLOCK_ID).textContent);
   } catch (error) {
     if (!(error instanceof UnknownFormatVersionError)) throw error;
     showUnknownFormatVersion(elementOf('graph'), error);

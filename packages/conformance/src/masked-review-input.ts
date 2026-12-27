@@ -1,6 +1,6 @@
 import type { GraphDocument } from '@callmap/graph-document';
-import { reviewInputOfPage, unpackedReviewInputOf } from '@callmap/review-input';
-import type { UnpackedReviewInput } from '@callmap/review-input';
+import { unpackedReviewInputOf } from '@callmap/review-input';
+import type { ReviewInput, UnpackedReviewInput } from '@callmap/review-input';
 
 const COMMIT_MASK = '<commit>';
 const REPO_ROOT_MASK = '<repo root>';
@@ -11,8 +11,8 @@ const withCheckerMasked = (document: GraphDocument): GraphDocument => ({
   checker: { ...document.checker, version: CHECKER_VERSION_MASK },
 });
 
-export const maskedReviewInputOfPage = async (page: string): Promise<UnpackedReviewInput> => {
-  const input = await unpackedReviewInputOf(reviewInputOfPage(page));
+export const maskedReviewInputOf = async (given: ReviewInput): Promise<UnpackedReviewInput> => {
+  const input = await unpackedReviewInputOf(given);
   return {
     ...input,
     base: input.base.map(withCheckerMasked),

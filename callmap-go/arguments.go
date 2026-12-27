@@ -12,19 +12,20 @@ const command = "callmap-go"
 var editorNames = []string{"vscode", "jetbrains"}
 
 var usage = fmt.Sprintf(
-	"usage: %s review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--no-cache] [--editor %s] [--tests]",
+	"usage: %s review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor %s] [--tests]",
 	command, strings.Join(editorNames, "|"),
 )
 
 type invocation struct {
-	repo   string
-	base   string
-	scope  []string
-	out    string
-	open   bool
-	cache  bool
-	editor string
-	tests  bool
+	repo       string
+	base       string
+	scope      []string
+	out        string
+	open       bool
+	printInput bool
+	cache      bool
+	editor     string
+	tests      bool
 }
 
 var valueFlags = []string{"--base", "--scope", "--out", "--editor"}
@@ -40,6 +41,8 @@ func readArguments(args []string, cwd string) (invocation, error) {
 		switch {
 		case argument == "--no-open":
 			read.open = false
+		case argument == "--print-input":
+			read.printInput = true
 		case argument == "--no-cache":
 			read.cache = false
 		case argument == "--tests":

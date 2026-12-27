@@ -18,7 +18,7 @@ const messageOf = (args: readonly string[]): string => {
 describe('the command contract', () => {
   it('gives the command and the flags that every distribution takes', () => {
     expect(CONTRACT).toContain(
-      'review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--no-cache] [--editor <name>] [--tests]',
+      'review [<repo>] [--base <commit>] [--scope <glob>]... [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor <name>] [--tests]',
     );
     expect(CONTRACT).toContain('--tsconfig <file>');
   });

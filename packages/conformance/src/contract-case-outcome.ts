@@ -3,7 +3,8 @@ import type { SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import type { UnpackedReviewInput } from '@callmap/review-input';
+import { reviewInputOfJson, reviewInputOfPage } from '@callmap/review-input';
+import type { ReviewInput, UnpackedReviewInput } from '@callmap/review-input';
 import { LANGUAGES, languageOf } from '@callmap/scope';
 import type { Language } from '@callmap/scope';
 import { canonicalJsonOf } from './canonical-json.ts';
@@ -16,12 +17,13 @@ import {
   PAGE,
   PAGE_FROM_THE_CURRENT_FOLDER,
   REPO,
+  REVIEW_INPUT,
 } from './contract-case.ts';
 import type { ContractCase, EarlierReview, Files } from './contract-case.ts';
 import { filesIn } from './files-in.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
 import { lineDiffOf } from './line-diff.ts';
-import { maskedReviewInputOfPage } from './masked-review-input.ts';
+import { maskedReviewInputOf } from './masked-review-input.ts';
 
 const EXPECTED_FILE = 'expected-review-input.json';
 
@@ -109,6 +111,16 @@ const maskedTextOf = (text: string, work: CaseWork, distribution: Distribution):
     .replaceAll(work.repo, REPO)
     .replaceAll(distribution.command, COMMAND);
 
+const ONE_JSON_LINE = /^(\{[^\n]*\})\n$/;
+
+const printedReviewInputOf = (stdout: string): string | undefined =>
+  ONE_JSON_LINE.exec(stdout)?.[1];
+
+const maskedStdoutOf = (stdout: string, work: CaseWork, distribution: Distribution): string =>
+  printedReviewInputOf(stdout) === undefined
+    ? maskedTextOf(stdout, work, distribution)
+    : `${REVIEW_INPUT}\n`;
+
 const expectedTextOf = (text: string, distribution: Distribution, another: Distribution): string =>
   text
     .replaceAll(OWN_FLAGS, distribution.ownFlagsInUsage)
@@ -121,20 +133,39 @@ const textDifferenceOf = (what: string, expected: string, actual: string): reado
     ? []
     : [`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`];
 
-const pageDifferenceOf = (contractCase: ContractCase, work: CaseWork): readonly string[] =>
-  contractCase.exitCode !== 0 && existsSync(work.page)
-    ? ['the page: a review that cannot run wrote a page']
-    : [];
+const printsReviewInput = ({ stdout }: ContractCase): boolean => stdout === `${REVIEW_INPUT}\n`;
+
+const pageDifferenceOf = (contractCase: ContractCase, work: CaseWork): readonly string[] => {
+  if (!existsSync(work.page)) return [];
+  if (contractCase.exitCode !== 0) return ['the page: a review that cannot run wrote a page'];
+  if (printsReviewInput(contractCase))
+    return ['the page: a review that prints its review input wrote a page'];
+  return [];
+};
+
+const givenReviewInputOf = (
+  contractCase: ContractCase,
+  stdout: string,
+  work: CaseWork,
+): ReviewInput | undefined => {
+  if (printsReviewInput(contractCase)) {
+    const json = printedReviewInputOf(stdout);
+    return json === undefined ? undefined : reviewInputOfJson(json);
+  }
+  return existsSync(work.page) ? reviewInputOfPage(readFileSync(work.page, 'utf8')) : undefined;
+};
 
 const reviewInputDifferenceOf = async (
   contractCase: ContractCase,
   fixture: string,
+  stdout: string,
   work: CaseWork,
 ): Promise<readonly string[]> => {
-  if (contractCase.reviewInput === undefined) return pageDifferenceOf(contractCase, work);
-  if (!existsSync(work.page)) return ['the review input: the review command wrote no page'];
+  if (contractCase.reviewInput === undefined) return [];
+  const given = givenReviewInputOf(contractCase, stdout, work);
+  if (given === undefined) return ['the review input: the review command gave none'];
   const expected = canonicalJsonOf(contractCase.reviewInput(fixtureReviewInputOf(fixture)));
-  const actual = canonicalJsonOf(await maskedReviewInputOfPage(readFileSync(work.page, 'utf8')));
+  const actual = canonicalJsonOf(await maskedReviewInputOf(given));
   return expected === actual ? [] : [`the review input:\n${lineDiffOf(expected, actual)}`];
 };
 
@@ -212,14 +243,15 @@ export const contractCaseDifferenceOf = async (
       ...textDifferenceOf(
         'standard output',
         expectedTextOf(contractCase.stdout, distribution, another),
-        maskedTextOf(finished.stdout, work, distribution),
+        maskedStdoutOf(finished.stdout, work, distribution),
       ),
       ...textDifferenceOf(
         'standard error',
         expectedTextOf(contractCase.stderr, distribution, another),
         maskedTextOf(finished.stderr, work, distribution),
       ),
-      ...(await reviewInputDifferenceOf(contractCase, fixture, work)),
+      ...pageDifferenceOf(contractCase, work),
+      ...(await reviewInputDifferenceOf(contractCase, fixture, finished.stdout, work)),
       ...baseCacheDifferenceOf('the base cache', contractCase.baseCacheEntries, work),
     ];
   } finally {
