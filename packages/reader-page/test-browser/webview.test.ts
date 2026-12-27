@@ -87,6 +87,21 @@ describe('the reader page in a webview', () => {
     expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThanOrEqual(626);
   });
 
+  it('gives the file path and the button a line each when the code panel is too narrow for both', async () => {
+    const page = await readerPageOf('review', LOOK);
+    await selectFromHost(page, RECEIPT, 'receipt');
+    await page.setViewportSize({ width: 394, height: 900 });
+    await page.getByRole('button', { name: 'Open the left panel' }).waitFor();
+    await settled(page);
+    const button = await codePanelOf(page)
+      .getByRole('button', { name: 'Open the file' })
+      .boundingBox();
+    const place = await codePanelOf(page).locator('.code-place').boundingBox();
+    if (button === null || place === null) throw new Error('the code panel shows no place');
+    expect(button.y).toBeGreaterThan(place.y + button.height);
+    expect(place.height).toBeLessThan(80);
+  });
+
   it('does nothing for a message that is not from the list of messages', async () => {
     const page = await readerPageOf('review', LOOK);
     await page.evaluate((id) => {
