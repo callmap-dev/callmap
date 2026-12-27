@@ -88,4 +88,12 @@ describe('the lint and the tests of the core and of the page', () => {
     for (const distribution of DISTRIBUTIONS)
       expect(job).toContain(`--exclude '${distribution.job}/**'`);
   });
+
+  it('leave the tests of the extension to the job of the extension, which also tests the .vsix', () => {
+    expect(jobOf('lint-and-test')).toContain("--exclude 'callmap-vscode/**'");
+    const job = jobOf('callmap-vscode');
+    expect(job).toContain('    runs-on: ubuntu-latest\n');
+    expect(job).toContain('- run: npm test -- callmap-vscode/test');
+    expect(job).toContain('- run: npm run test:vsix');
+  });
 });

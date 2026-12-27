@@ -126,20 +126,3 @@ describe('the editor link', () => {
     expect(codePanelOf(page).queryByRole('link')).toBeNull();
   });
 });
-
-describe('the colours of the page', () => {
-  const tokensIn = (block: string): readonly string[] =>
-    [...block.matchAll(/(--[a-z-]+)\s*:/g)].map(([, token]) => token ?? '').sort();
-
-  it('gives every colour a value for the light mode and one for the dark mode', () => {
-    const light = /<style>\s*:root\s*\{([^}]*)\}/.exec(html)?.[1] ?? '';
-    const dark =
-      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(html)?.[1] ?? '';
-    expect(tokensIn(light)).toEqual(
-      expect.arrayContaining(['--focus', '--selected', '--fade', '--edge', '--canvas']),
-    );
-    expect(tokensIn(light)).not.toContain('--changed-line');
-    expect(tokensIn(dark)).toEqual(tokensIn(light).filter((token) => !token.startsWith('--font-')));
-    expect(html).toMatch(/color-scheme:\s*light dark/);
-  });
-});

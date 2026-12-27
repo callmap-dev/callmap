@@ -2,6 +2,8 @@ import {
   PAGE,
   PAGE_FROM_THE_CURRENT_FOLDER,
   REPO,
+  REVIEW_ARGS,
+  REVIEW_INPUT,
   REVIEW_INPUT_AS_IN_THE_FIXTURE,
 } from '../contract-case.ts';
 import type { ContractCase } from '../contract-case.ts';
@@ -13,6 +15,15 @@ export const THE_OUTPUT: readonly ContractCase[] = [
     args: ['review', REPO, '--no-open', '--out', PAGE_FROM_THE_CURRENT_FOLDER],
     exitCode: 0,
     stdout: `${PAGE}\n`,
+    stderr: '',
+    reviewInput: REVIEW_INPUT_AS_IN_THE_FIXTURE,
+  },
+  {
+    rule: 'the output: --print-input prints the review input as one line of JSON, and the command writes no page',
+    gitSteps: () => undefined,
+    args: [...REVIEW_ARGS, '--print-input'],
+    exitCode: 0,
+    stdout: `${REVIEW_INPUT}\n`,
     stderr: '',
     reviewInput: REVIEW_INPUT_AS_IN_THE_FIXTURE,
   },

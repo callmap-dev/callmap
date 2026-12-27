@@ -7,7 +7,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "callmap-ts"
+    "callmap-ts",
+    "callmap-vscode"
   ],
   "scripts": {
     "build": "npm run build --workspace @callmap/reader-page --workspace callmap-ts",
@@ -19,6 +20,8 @@
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:pack": "vitest run --config vitest.pack.config.ts",
+    "test:vsix": "vitest run --config vitest.vsix.config.ts",
+    "vsix": "npm run build --workspace callmap-ts && npm run vsix --workspace callmap-vscode",
     "conformance": "node packages/conformance/src/cli.ts",
     "audit": "node packages/gates/src/audit.ts",
     "field-run": "node packages/gates/src/field-run.ts",

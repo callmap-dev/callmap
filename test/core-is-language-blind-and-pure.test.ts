@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 const REPO_ROOT = join(import.meta.dirname, '..');
 const PACKAGES_DIR = join(REPO_ROOT, 'packages');
 const CALLMAP_TS = join(REPO_ROOT, 'callmap-ts');
+const CALLMAP_VSCODE = join(REPO_ROOT, 'callmap-vscode');
 
 /** The package of the reader page: a page script for the browser, and the build that bundles it. */
 const PAGE_PACKAGES: readonly string[] = ['reader-page'];
@@ -165,6 +166,14 @@ describe('the command of callmap-ts that runs it', () => {
       (specifier) => specifier === 'typescript' || specifier.includes('/extractor/'),
     );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('the extension for VS Code', () => {
+  it('names no language, because the languages data file and the distributions know them', () => {
+    const sources = sourceFilesOf(join(CALLMAP_VSCODE, 'src'));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(sources.filter(namesALanguage)).toEqual([]);
   });
 });
 

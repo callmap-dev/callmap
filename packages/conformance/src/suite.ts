@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { reviewInputOfPage } from '@callmap/review-input';
 import { canonicalJsonOf } from './canonical-json.ts';
 import { contractCaseDifferenceOf } from './contract-case-outcome.ts';
 import { contractCasesOf } from './contract-cases.ts';
@@ -9,7 +10,7 @@ import type { ContractCase } from './contract-case.ts';
 import { messageOf } from './error-message.ts';
 import { fixtureRepoAt } from './fixture-repo.ts';
 import { lineDiffOf } from './line-diff.ts';
-import { maskedReviewInputOfPage } from './masked-review-input.ts';
+import { maskedReviewInputOf } from './masked-review-input.ts';
 
 const EXPECTED_FILE = 'expected-review-input.json';
 
@@ -67,7 +68,7 @@ const reviewInputTextOf = async (
   const work = mkdtempSync(join(tmpdir(), 'callmap-conformance-'));
   try {
     return canonicalJsonOf(
-      await maskedReviewInputOfPage(pageOfReview(reviewCommand, fixture, work)),
+      await maskedReviewInputOf(reviewInputOfPage(pageOfReview(reviewCommand, fixture, work))),
     );
   } finally {
     rmSync(work, { recursive: true, force: true });

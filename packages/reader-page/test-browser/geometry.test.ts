@@ -2,6 +2,7 @@ import type { Page } from 'playwright-core';
 import type { CornerLook } from './problems.ts';
 import { describe, expect, it } from 'vitest';
 import { meets } from '../test/screen-rect.ts';
+import { VSCODE_THEMES } from '../test/theme-colours.ts';
 import {
   cornerLookOf,
   cornerPlaceOf,
@@ -188,6 +189,30 @@ describe('the level boxes in the Map band in Chromium', () => {
       expect(problems).toEqual([]);
     },
   );
+});
+
+describe('the page in a VS Code tab', () => {
+  it('takes the colours of the VS Code theme, also when the system has the other mode', async () => {
+    const page = await openPage({ fixture: 'review', view: 'Diff' }, 'light');
+    const theme = VSCODE_THEMES['Monokai'] ?? {};
+    const colours = await page.evaluate((variables) => {
+      document.body.classList.add('vscode-dark');
+      document.body.dataset['vscodeThemeKind'] = 'vscode-dark';
+      for (const [name, value] of Object.entries(variables))
+        document.documentElement.style.setProperty(name, value);
+      const probe = document.createElement('p');
+      probe.className = 'syntax-keyword';
+      document.body.append(probe);
+      const graph = document.querySelector('#graph') ?? document.body;
+      return {
+        graph: getComputedStyle(graph).backgroundColor,
+        keyword: getComputedStyle(probe).color,
+      };
+    }, theme);
+    await page.close();
+    expect(theme['--vscode-editor-background']).toBe('#272822');
+    expect(colours).toEqual({ graph: 'rgb(39, 40, 34)', keyword: 'rgb(255, 123, 114)' });
+  });
 });
 
 describe('the corner of the graph in Chromium', () => {

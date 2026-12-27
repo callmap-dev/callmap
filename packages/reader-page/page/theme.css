@@ -1,0 +1,203 @@
+:root {
+  color-scheme: light dark;
+  --font-ui: var(--vscode-font-family);
+  --font-size: var(--vscode-font-size);
+  --font-code: var(--vscode-editor-font-family);
+  --radius: var(--vscode-cornerRadius-small, 4px);
+  --radius-widget: var(--vscode-cornerRadius-large, 8px);
+
+  --canvas: var(--vscode-editor-background);
+  --code: var(--vscode-editor-background);
+  --side: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --bar: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background));
+  --paper: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  --frame: var(--side);
+  --shadow: 0 2px 8px var(--vscode-widget-shadow, transparent);
+
+  --ink: var(--vscode-foreground);
+  --ink-2: color-mix(in srgb, var(--vscode-foreground) 82%, var(--vscode-editor-background));
+  --muted: var(--vscode-descriptionForeground);
+
+  --rule: var(--vscode-panel-border, var(--vscode-contrastBorder, transparent));
+  --rule-strong: var(
+    --vscode-contrastBorder,
+    color-mix(in srgb, var(--vscode-foreground) 38%, var(--vscode-editor-background))
+  );
+  --frame-rule: var(
+    --vscode-contrastBorder,
+    color-mix(in srgb, var(--vscode-foreground) 16%, var(--vscode-editor-background))
+  );
+  --contrast-rule: var(--vscode-contrastBorder, transparent);
+  --widget-rule: var(
+    --vscode-editorWidget-border,
+    var(--vscode-widget-border, var(--contrast-rule))
+  );
+  --line-number: var(--vscode-editorLineNumber-foreground);
+  --edge: color-mix(in srgb, var(--vscode-foreground) 60%, var(--vscode-editor-background));
+
+  --link: var(--vscode-textLink-foreground);
+  --focus: var(--vscode-contrastActiveBorder, var(--vscode-textLink-foreground));
+  --focus-outline: var(--vscode-focusBorder);
+  --focus-ring: color-mix(in srgb, var(--focus) 20%, transparent);
+  --selected: color-mix(in srgb, var(--focus) 20%, var(--paper));
+  --contrast-outline: var(--vscode-contrastActiveBorder, transparent);
+
+  --hover: var(--vscode-list-hoverBackground, transparent);
+  --row-selected: var(--vscode-list-activeSelectionBackground, transparent);
+  --row-selected-ink: var(--vscode-list-activeSelectionForeground, var(--vscode-foreground));
+  --tab-active: var(--vscode-tab-activeBackground, var(--vscode-editor-background));
+  --tab-active-ink: var(--vscode-tab-activeForeground, var(--vscode-foreground));
+  --tab-active-rule: var(
+    --vscode-tab-activeBorderTop,
+    var(--vscode-contrastActiveBorder, var(--vscode-focusBorder))
+  );
+  --tab-ink: var(--vscode-tab-inactiveForeground, var(--vscode-descriptionForeground));
+
+  --button: var(--vscode-button-background);
+  --button-ink: var(--vscode-button-foreground);
+  --button-hover: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+  --button-rule: var(--vscode-button-border, transparent);
+  --button-2: var(--vscode-button-secondaryBackground, transparent);
+  --button-2-ink: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  --button-2-hover: var(
+    --vscode-button-secondaryHoverBackground,
+    var(--vscode-button-secondaryBackground, transparent)
+  );
+  --button-2-rule: var(
+    --vscode-button-secondaryBorder,
+    var(--vscode-button-border, var(--vscode-contrastBorder, transparent))
+  );
+  --tool-hover: var(--vscode-toolbar-hoverBackground, transparent);
+  --input: var(--vscode-input-background);
+  --input-ink: var(--vscode-input-foreground, var(--vscode-foreground));
+  --input-rule: var(--vscode-input-border, var(--vscode-widget-border, transparent));
+  --input-hint: var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground));
+  --key: var(--vscode-keybindingLabel-background);
+  --key-ink: var(--vscode-keybindingLabel-foreground);
+  --key-rule: var(--vscode-keybindingLabel-border);
+  --badge: var(--vscode-badge-background);
+  --badge-ink: var(--vscode-badge-foreground);
+  --thumb: var(--vscode-scrollbarSlider-background);
+  --thumb-hover: var(--vscode-scrollbarSlider-hoverBackground);
+  --progress: var(--vscode-progressBar-background);
+
+  --added: var(--vscode-gitDecoration-addedResourceForeground);
+  --added-soft: color-mix(in srgb, var(--added) 14%, var(--paper));
+  --added-ink: color-mix(in srgb, var(--added) 65%, var(--vscode-foreground));
+  --removed: var(--vscode-gitDecoration-deletedResourceForeground);
+  --removed-soft: color-mix(in srgb, var(--removed) 14%, var(--paper));
+  --removed-ink: color-mix(in srgb, var(--removed) 65%, var(--vscode-foreground));
+  --changed: color-mix(
+    in srgb,
+    var(--vscode-editorWarning-foreground) 60%,
+    var(--vscode-foreground)
+  );
+  --changed-ink: var(--changed);
+  --changed-soft: color-mix(in srgb, var(--vscode-editorWarning-foreground) 14%, var(--paper));
+  --neighbour: var(--vscode-descriptionForeground);
+  --open: var(--vscode-descriptionForeground);
+  --fade: 0.28;
+
+  --diff-added-line: var(
+    --vscode-diffEditor-insertedLineBackground,
+    color-mix(in srgb, var(--added) 18%, transparent)
+  );
+  --diff-added-word: var(
+    --vscode-diffEditor-insertedTextBackground,
+    color-mix(in srgb, var(--added) 32%, transparent)
+  );
+  --diff-removed-line: var(
+    --vscode-diffEditor-removedLineBackground,
+    color-mix(in srgb, var(--removed) 18%, transparent)
+  );
+  --diff-removed-word: var(
+    --vscode-diffEditor-removedTextBackground,
+    color-mix(in srgb, var(--removed) 32%, transparent)
+  );
+
+  /* VS Code gives a webview no syntax colours, so these are the ones of Light 2026 and Dark 2026. */
+  --syn-keyword: light-dark(#cf222e, #ff7b72);
+  --syn-function: light-dark(#8250df, #d2a8ff);
+  --syn-type: light-dark(#953800, #ffa657);
+  --syn-string: light-dark(#0a3069, #a5d6ff);
+  --syn-literal: light-dark(#0550ae, #79c0ff);
+  --syn-comment: light-dark(#6e7781, #8b949e);
+}
+
+:root:has(> body:is(.vscode-light, .vscode-high-contrast-light)) {
+  color-scheme: light;
+}
+
+:root:has(> body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))) {
+  color-scheme: dark;
+}
+
+/* Outside VS Code, the page has the values of Light 2026 and Dark 2026, the default themes. */
+:root:not(:has(> body[data-vscode-theme-kind])) {
+  --vscode-font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', system-ui, Ubuntu, 'Droid Sans',
+    sans-serif;
+  --vscode-font-size: 13px;
+  --vscode-editor-font-family:
+    ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, 'Droid Sans Mono', monospace;
+  --vscode-editor-background: light-dark(#ffffff, #121314);
+  --vscode-sideBar-background: light-dark(#fafafd, #191a1b);
+  --vscode-editorGroupHeader-tabsBackground: light-dark(#fafafd, #191a1b);
+  --vscode-editorWidget-background: light-dark(#fafafd, #202122);
+  --vscode-widget-shadow: light-dark(rgb(0 0 0 / 0), rgb(0 0 0 / 0.36));
+  --vscode-foreground: light-dark(#202020, #bfbfbf);
+  --vscode-descriptionForeground: light-dark(#606060, #8c8c8c);
+  --vscode-panel-border: light-dark(#f0f1f2, #2a2b2c);
+  --vscode-textLink-foreground: light-dark(#0069cc, #48a0c7);
+  --vscode-focusBorder: light-dark(#0069cc, rgb(57 148 188 / 0.7));
+  --vscode-editorWidget-border: light-dark(#e4e5e6, #2a2b2c);
+  --vscode-editorLineNumber-foreground: light-dark(#606060, #858889);
+  --vscode-list-hoverBackground: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08));
+  --vscode-list-activeSelectionBackground: light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.13));
+  --vscode-list-activeSelectionForeground: light-dark(#202020, #ededed);
+  --vscode-tab-activeBackground: light-dark(#ffffff, #121314);
+  --vscode-tab-activeForeground: light-dark(#202020, #bfbfbf);
+  --vscode-tab-activeBorderTop: light-dark(#000000, #3994bc);
+  --vscode-tab-inactiveForeground: light-dark(#606060, #8c8c8c);
+  --vscode-button-background: light-dark(#0069cc, #297aa0);
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-hoverBackground: light-dark(#0063c1, #2b7da3);
+  --vscode-button-border: light-dark(#0069cc, #297aa0);
+  --vscode-button-secondaryBackground: light-dark(#eaeaea, rgb(0 0 0 / 0));
+  --vscode-button-secondaryForeground: light-dark(#202020, #cccccc);
+  --vscode-button-secondaryHoverBackground: light-dark(#f2f3f4, rgb(255 255 255 / 0.06));
+  --vscode-button-secondaryBorder: light-dark(#eaeaea, #333536);
+  --vscode-toolbar-hoverBackground: light-dark(rgb(0 0 0 / 0.12), rgb(90 93 94 / 0.31));
+  --vscode-input-background: light-dark(#ffffff, #191a1b);
+  --vscode-input-foreground: light-dark(#202020, #bfbfbf);
+  --vscode-input-border: light-dark(rgb(216 216 216 / 0.4), #333536);
+  --vscode-widget-border: light-dark(#e2e2e5, #2a2b2c);
+  --vscode-input-placeholderForeground: light-dark(#999999, #555555);
+  --vscode-keybindingLabel-background: light-dark(rgb(221 221 221 / 0.4), rgb(128 128 128 / 0.17));
+  --vscode-keybindingLabel-foreground: light-dark(#3b3b3b, #cccccc);
+  --vscode-keybindingLabel-border: light-dark(rgb(204 204 204 / 0.4), rgb(51 51 51 / 0.6));
+  --vscode-badge-background: light-dark(#0069cc, #307e9f);
+  --vscode-badge-foreground: #ffffff;
+  --vscode-scrollbarSlider-background: light-dark(rgb(100 100 100 / 0.75), rgb(168 169 170 / 0.52));
+  --vscode-scrollbarSlider-hoverBackground: light-dark(
+    rgb(100 100 100 / 0.82),
+    rgb(168 169 170 / 0.56)
+  );
+  --vscode-progressBar-background: light-dark(#0069cc, #878889);
+  --vscode-gitDecoration-addedResourceForeground: light-dark(#587c0c, #73c991);
+  --vscode-gitDecoration-deletedResourceForeground: light-dark(#ad0707, #f48771);
+  --vscode-editorWarning-foreground: light-dark(#bf8803, #cca700);
+  --vscode-diffEditor-insertedLineBackground: light-dark(
+    rgb(155 185 85 / 0.2),
+    rgb(52 125 57 / 0.15)
+  );
+  --vscode-diffEditor-insertedTextBackground: light-dark(
+    rgb(88 124 12 / 0.15),
+    rgb(87 171 90 / 0.3)
+  );
+  --vscode-diffEditor-removedLineBackground: light-dark(rgb(255 0 0 / 0.2), rgb(201 60 55 / 0.15));
+  --vscode-diffEditor-removedTextBackground: light-dark(
+    rgb(173 7 7 / 0.15),
+    rgb(244 112 103 / 0.3)
+  );
+}

@@ -7,8 +7,8 @@
   align-items: center;
   height: 32px;
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border: 1px solid var(--widget-rule);
+  border-radius: var(--radius-widget);
   background: var(--paper);
   box-shadow: var(--shadow);
 }
@@ -28,7 +28,7 @@
 
 .zoom-controls button:hover,
 .zoom-controls button:focus-visible {
-  background: var(--canvas);
+  background: var(--tool-hover);
   color: var(--ink);
 }
 
@@ -83,8 +83,6 @@
   vector-effect: non-scaling-stroke;
 }
 
-@media (prefers-color-scheme: dark) {
-  .drawing[data-band='map'] .box:not(.selected, .hovered, .removed, .open-end) > rect {
-    stroke: var(--edge);
-  }
+.drawing[data-band='map'] .box:not(.selected, .hovered, .removed, .open-end) > rect {
+  stroke: var(--edge);
 }

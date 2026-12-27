@@ -15,8 +15,7 @@
   left: 0;
   width: 38%;
   height: 2px;
-  border-radius: 0 2px 2px 0;
-  background: var(--focus);
+  background: var(--progress);
 }
 
 .busy-text {

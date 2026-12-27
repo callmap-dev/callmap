@@ -13,6 +13,14 @@ Each distribution reads only the files of its own language. If the scope holds f
 
 When an import of the branch names a missing package, a package that resolves to no code, `callmap-ts` prints one warning on standard error. The warning gives the count of the missing packages and the first 5 names, and tells you to install the dependencies. A checkout with no `node_modules` gives this warning, because each call into a library and into a workspace package is then an open end. A relative import that finds no file, a path alias, a module of Node and a package that the checkout installed give no warning. The warning does not change the exit code. The graph document of the branch holds the list in its field `missingPackages`, so each distribution can give the same warning from the same review input.
 
+## The output for a program
+
+With `--print-input`, the command prints the review input on standard output, as one line of JSON. It writes no page and opens nothing. The notes and the errors stay on standard error. The VS Code extension reads the review this way:
+
+```sh
+callmap-ts review --print-input
+```
+
 ## The base
 
 To find the default branch, the command tries the head of `origin`, then the head of any other remote, then `main`, then `master`. The review reads the base commit in a temporary git worktree and removes the worktree at the end, so the checkout and the uncommitted files never move. In `callmap-ts`, the worktree links to the checkout's `node_modules` folders, so the library types resolve on the base too. The command prints the path of the page when it ends.

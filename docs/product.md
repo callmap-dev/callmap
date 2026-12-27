@@ -12,13 +12,13 @@ AI writes code faster than an engineer can review it. Callmap does not replace r
 - Daily trigger: the review of a branch, a pull request or a merge request.
 - Second use: reading any part of a repo by its calls, from the same page.
 - Second job, not built yet: to understand what the code does. The play engine runs the tests of the repo and shows each call with its real values. See ADR-0045 and issue 94.
-- Product: a VS Code extension, not built yet. It takes over the review from the CLI and its HTML page.
+- Product: a VS Code extension. It shows the review now, and later it takes over the review from the CLI and its HTML page.
 - Platform: Linux only.
 - No AI in the call graph. Static rules, the type checker of the language, prove every function and every call with no guess. So the same code always gives the same page.
 
 ## The MVP
 
-This is what ships today. It goes when the extension does its work, as ADR-0045 records.
+This still ships next to the extension. It goes when the extension does its work, as ADR-0045 records.
 
 A CLI that writes one self-contained HTML page. See ADR-0012. Each language has its own distribution of this CLI, as ADR-0036 and ADR-0040 record:
 
@@ -35,7 +35,7 @@ Each distribution reads only the files of its own language, so its user needs no
 
 ## The VS Code extension
 
-This part is planned. It becomes the only product.
+The review is built, as ADR-0047 records. The play engine and the points about it below are planned. The extension becomes the only product.
 
 - **The review:** the extension shows the call graph of the branch in a tab, and a function opens its real file next to it.
 - **The play engine:** a process for each language that the extension starts. It runs the tests of the repo and records each one as a scenario. It has no page.

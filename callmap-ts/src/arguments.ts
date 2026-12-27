@@ -2,7 +2,7 @@ import { EDITOR_NAMES, isEditor } from '@callmap/editor-link';
 import type { Editor } from '@callmap/editor-link';
 
 export const usageOf = (command: string): string =>
-  `usage: ${command} review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--no-cache] [--editor ${EDITOR_NAMES.join('|')}] [--tests]`;
+  `usage: ${command} review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor ${EDITOR_NAMES.join('|')}] [--tests]`;
 
 export class CliError extends Error {
   override readonly name = 'CliError';
@@ -15,6 +15,7 @@ export interface ReviewInvocation {
   readonly tsconfig: string | undefined;
   readonly out: string | undefined;
   readonly open: boolean;
+  readonly printInput: boolean;
   readonly cache: boolean;
   readonly editor: Editor;
   readonly tests: boolean;
@@ -36,6 +37,7 @@ export const readArguments = (
   let tsconfig: string | undefined;
   let out: string | undefined;
   let open = true;
+  let printInput = false;
   let cache = true;
   let editor: Editor = 'vscode';
   let tests = false;
@@ -44,6 +46,8 @@ export const readArguments = (
     const argument = rest[index] ?? '';
     if (argument === '--no-open') {
       open = false;
+    } else if (argument === '--print-input') {
+      printInput = true;
     } else if (argument === '--no-cache') {
       cache = false;
     } else if (argument === '--tests') {
@@ -69,5 +73,5 @@ export const readArguments = (
     }
   }
 
-  return { repo: repo ?? cwd, base, scope, tsconfig, out, open, cache, editor, tests };
+  return { repo: repo ?? cwd, base, scope, tsconfig, out, open, printInput, cache, editor, tests };
 };

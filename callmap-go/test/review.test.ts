@@ -3,11 +3,16 @@ import type { SpawnSyncReturns } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { reviewInputOfPage } from '@callmap/review-input';
+import { reviewInputOfJson, reviewInputOfPage } from '@callmap/review-input';
 import type { ReviewInput } from '@callmap/review-input';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contractCasesOf } from '../../packages/conformance/src/contract-cases.ts';
 import { commitFile, goRepo } from '../../test/fixture-repo.ts';
+import {
+  commitLargeFile,
+  isLargerThanAPipe,
+  runWithASlowReader,
+} from '../../test/piped-review-input.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 
 const MODULE = fileURLToPath(new URL('..', import.meta.url));
@@ -140,6 +145,25 @@ describe('callmap-go review, from a go install of the checkout', () => {
     expect(reviewInputOf(second.out).base[0]?.functions[0]?.name).toBe('FromTheCache');
     const third = runCallmapGo(repo, { cacheHome, flags: ['--no-cache'] });
     expect(reviewInputOf(third.out).base[0]?.functions[0]?.name).not.toBe('FromTheCache');
+  });
+
+  it('gives a program that reads slowly the whole review input with --print-input, and writes no page', async () => {
+    const repo = goRepo();
+    commitLargeFile(repo, 'money/large.go', 'package money\n\nfunc Large() int { return 1 }\n\n');
+    const temp = tempDir('callmap-go-temp-');
+    const { code, stdout, stderr } = await runWithASlowReader(
+      callmapGo,
+      ['review', repo, '--print-input', '--no-open', '--scope', '!**/*.ts'],
+      { ...process.env, ...OFFLINE_GO, XDG_CACHE_HOME: tempDir('callmap-go-cache-'), TMPDIR: temp },
+    );
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    expect(isLargerThanAPipe(stdout)).toBe(true);
+    expect(stdout.indexOf('\n')).toBe(stdout.length - 1);
+    const input = reviewInputOfJson(stdout);
+    expect(input.editor.repoRoot).toBe(repo);
+    expect(input.branch.flatMap(({ files }) => files)).toContain('money/large.go');
+    expect(readdirSync(temp)).toEqual([]);
   });
 
   it('takes no --tsconfig', () => {

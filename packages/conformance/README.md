@@ -22,17 +22,18 @@ A rule that only one distribution has, such as a folder that only the Go walk sk
 
 The suite runs the review command with the arguments of the case, with `XDG_CACHE_HOME` in a temporary folder. It compares 3 things exactly: the exit code, the text on standard output and the text on standard error. If the case gives a review input, the suite also compares the masked review input. The case gives it as a change to the fixture repo's expected review input.
 
-The arguments and the expected texts use 8 placeholders:
+The arguments and the expected texts use 9 placeholders:
 
 - `<repo>` is the repo of the case.
 - `<page>` is the absolute path of the reader page. A case gives it to `--out`.
 - `<page from the current folder>` is the path of the same reader page, relative to the current folder. A case gives it to `--out`.
+- `<review input>` stands for the review input that the review command prints as one line of JSON. For a case that expects it on standard output, the suite compares this review input, not the one of a page.
 - `<command>` is the command name of the distribution, such as `callmap-go`. The suite takes it from the language.
 - `<own flags>` is the text of the flags in the usage line that only the distribution has, such as ` [--tsconfig <file>]` for `callmap-ts`. The suite takes it from the language.
 - `<language>` is the name of the distribution's language in the note for the files of another language, such as `Go`. The suite takes it from the language.
 - `<another command>` and `<another language>` are the command name and the language name of another distribution, such as `callmap-ts` and `TypeScript` for `callmap-go`.
 
-A case with an exit code other than 0 also checks that the review command wrote no page.
+A case with an exit code other than 0 also checks that the review command wrote no page. A case that expects `<review input>` on standard output checks the same.
 
 Before its own review, a case of the base cache can run an earlier review of the same repo with the same cache home. The base cache is the distribution's folder in the cache home, such as `callmap-go` for `callmap-go`. After the earlier review, the suite checks the count of entries in the base cache. Then the case runs its steps on the base cache, for example to break each entry. The case can also give the count of entries in the base cache after its own review. The cases do not read or write the user's cache home.
 

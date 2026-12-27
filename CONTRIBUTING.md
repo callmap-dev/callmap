@@ -22,6 +22,8 @@ The linked command runs the build in `callmap-ts/dist/`. `npm install` makes tha
 
 To try `callmap-go`, run `go install .` in `callmap-go/`.
 
+To try the VS Code extension, run `npm run vsix` and install `callmap-vscode/out/callmap-linux-x64.vsix`. [Its README](callmap-vscode/README.md) gives the command.
+
 ## Check a change
 
 Run these checks before you open a pull request:
@@ -76,6 +78,7 @@ The git log uses these prefixes:
 - `page:` for the reader page in `packages/reader-page`.
 - `callmap-ts:` for the distribution `callmap-ts` in `callmap-ts/`.
 - `callmap-go:` for the distribution `callmap-go` in `callmap-go/`.
+- `callmap-vscode:` for the VS Code extension in `callmap-vscode/`.
 - `core:` for the core packages, such as `@callmap/review` and `@callmap/graph-document`, and for the conformance suite.
 - `docs:` for the README, the ADRs, the glossary and the other records.
 - `ci:`, `test:` and `chore:` for the workflow, the shared tests and the repo setup.

@@ -3,7 +3,7 @@ export {
   dataBlockOf,
   pageOfTemplate,
   REVIEW_INPUT_MARKER,
-  reviewInputOfDataBlock,
+  reviewInputOfJson,
   reviewInputOfPage,
   TEMPLATE_DATA_BLOCK,
 } from './data-block.ts';

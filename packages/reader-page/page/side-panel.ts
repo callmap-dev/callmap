@@ -21,7 +21,7 @@ export interface SidePanel {
 
 const MIN_WIDTH = 220;
 const KEY_STEP = 40;
-const SMALLEST_GRAPH = 240;
+export const SMALLEST_GRAPH = 240;
 const ARROWS: Readonly<Record<Side, Readonly<Record<string, number>>>> = {
   left: { ArrowRight: KEY_STEP, ArrowLeft: -KEY_STEP },
   right: { ArrowLeft: KEY_STEP, ArrowRight: -KEY_STEP },

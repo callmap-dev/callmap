@@ -25,7 +25,7 @@ export const THE_ERROR_MESSAGES: readonly ContractCase[] = [
     'a first argument that is not review gives the usage line, with the command and the flags of the distribution',
     NO_GIT_STEPS,
     ['help'],
-    `usage: ${COMMAND} review [<repo>] [--base <commit>] [--scope <glob>]...${OWN_FLAGS} [--out <file>] [--no-open] [--no-cache] [--editor vscode|jetbrains] [--tests]`,
+    `usage: ${COMMAND} review [<repo>] [--base <commit>] [--scope <glob>]...${OWN_FLAGS} [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor vscode|jetbrains] [--tests]`,
   ),
   failureOf(
     'a flag that takes a value and has no value after it',

@@ -1,6 +1,6 @@
 import {
   DATA_BLOCK_ID,
-  reviewInputOfDataBlock,
+  reviewInputOfJson,
   UnknownFormatVersionError,
   unpackedSourcesOf,
 } from '@callmap/review-input';
@@ -9,9 +9,10 @@ import { readerPageDataOf } from './data.ts';
 import { interactionOf } from './interaction.ts';
 import type { PagePart, ReaderPage } from './reader-page.ts';
 import { READER_VIEWS } from './reader-views.ts';
-import { sidePanelOf } from './side-panel.ts';
+import { sidePanelOf, SMALLEST_GRAPH } from './side-panel.ts';
 import { showUnknownFormatVersion } from './unknown-format-version.ts';
 import { DIFF_LIMIT, DIFF_LIMIT_HOOK } from './views/diff.ts';
+import { webviewHostOf } from './webview-host.ts';
 
 const elementOf = (id: string): HTMLElement => {
   const element = document.getElementById(id);
@@ -26,7 +27,7 @@ const diffLimitOfPage = (): number => {
 
 const knownReviewInput = (): ReviewInput | undefined => {
   try {
-    return reviewInputOfDataBlock(elementOf(DATA_BLOCK_ID).textContent);
+    return reviewInputOfJson(elementOf(DATA_BLOCK_ID).textContent);
   } catch (error) {
     if (!(error instanceof UnknownFormatVersionError)) throw error;
     showUnknownFormatVersion(elementOf('graph'), error);
@@ -47,21 +48,32 @@ export const startReaderPage = (parts: readonly PagePart[]): void => {
     { graph: elementOf('graph'), panels: elementOf('panels'), tabs: elementOf('views') },
     READER_VIEWS,
   );
-  const page: ReaderPage = {
-    ...interactive,
-    sources: firstDraw.then(() => unpackedSourcesOf(data.packedSources)),
-  };
+  const host = webviewHostOf();
   const leftPanel = sidePanelOf({
     side: 'left',
     label: 'Left panel',
     name: 'left panel',
-    body: page.panels,
+    body: interactive.panels,
     widthKey: 'callmap.left-panel.width',
     defaultWidth: 260,
     open: true,
-    onChange: page.keepSelectionInView,
+    onChange: interactive.keepSelectionInView,
   });
-  page.graph.before(leftPanel.element);
+  interactive.graph.before(leftPanel.element);
+  const keepRoomForGraph = (): void => {
+    if (interactive.graph.clientWidth < SMALLEST_GRAPH) leftPanel.collapse();
+    interactive.keepSelectionInView();
+  };
+  const page: ReaderPage = {
+    ...interactive,
+    sources: firstDraw.then(() => unpackedSourcesOf(data.packedSources)),
+    host,
+    keepSelectionInView: host === undefined ? interactive.keepSelectionInView : keepRoomForGraph,
+  };
+  if (host !== undefined) {
+    document.body.classList.add('in-webview');
+    window.addEventListener('resize', keepRoomForGraph);
+  }
   for (const part of parts) part(page);
   void render().finally(drawn);
 };

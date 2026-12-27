@@ -6,8 +6,8 @@
   width: 200px;
   height: 136px;
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border: 1px solid var(--widget-rule);
+  border-radius: var(--radius-widget);
   background: var(--paper);
   box-shadow: var(--shadow);
   cursor: pointer;

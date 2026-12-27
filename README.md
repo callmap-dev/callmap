@@ -29,6 +29,8 @@ callmap-go review
 
 The page opens in your browser. If the branch also has files in another language, the command prints a line that names the distribution for them. The [callmap-ts](callmap-ts/README.md) and [callmap-go](callmap-go/README.md) READMEs describe each distribution.
 
+To read the review in VS Code on Linux, next to your files, build the [Callmap extension](callmap-vscode/README.md). It carries both distributions.
+
 The npm package `@callmap/cli` with the command `callmap` is deprecated. Use `callmap-ts` in its place.
 
 ## What the page shows
@@ -55,7 +57,7 @@ Callmap never guesses a call. A call that the checker cannot prove is an open en
 Every distribution takes the same flags, except `--tsconfig`, which only `callmap-ts` takes.
 
 ```sh
-callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--no-cache] [--editor vscode|jetbrains] [--tests]
+callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <file>] [--out <file>] [--no-open] [--print-input] [--no-cache] [--editor vscode|jetbrains] [--tests]
 ```
 
 | Argument            | What it does                                                                            | Default                                          |
@@ -67,6 +69,7 @@ callmap-ts review [<repo>] [--base <commit>] [--scope <glob>]... [--tsconfig <fi
 | `--tsconfig <file>` | `callmap-ts` only. The one TypeScript config for every file, as an absolute path or a path relative to the repo root. | Each file reads the nearest `tsconfig.json` in its folder or above it, up to the repo root |
 | `--out <file>`      | Where the page is written.                                                              | `review-<repo folder>.html` in `$TMPDIR/callmap` |
 | `--no-open`         | Writes the page and does not open it, for example to attach it to a merge request.      | The page opens in the browser                    |
+| `--print-input`     | Prints the review input as one line of JSON, for a program. It writes no page.          | The command writes the page                      |
 | `--no-cache`        | Reads the base again and does not write the cache.                                      | The base comes from the cache if it is there     |
 | `--editor <name>`   | The editor that the editor link on each function opens: `vscode` or `jetbrains`.        | `vscode`                                         |
 | `--tests`           | Reads the test files too.                                                               | The test files stay out                          |

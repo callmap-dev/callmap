@@ -129,8 +129,10 @@ export const mapBandProblems = ({ borderContrast }: { borderContrast: number }):
     inner.right <= outer.right + TOLERANCE &&
     inner.top >= outer.top - TOLERANCE &&
     inner.bottom <= outer.bottom + TOLERANCE;
-  const channelsOf = (colour: string): number[] =>
-    (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  const channelsOf = (colour: string): number[] => {
+    const channels = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    return colour.startsWith('color(srgb') ? channels.map((share) => share * 255) : channels;
+  };
   const luminanceOf = (colour: string): number => {
     const [red = 0, green = 0, blue = 0] = channelsOf(colour).map((channel) => {
       const share = channel / 255;

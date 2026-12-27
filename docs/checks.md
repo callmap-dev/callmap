@@ -6,6 +6,7 @@ npm run lint   # formatting, types, and eslint
 npm test       # the whole suite
 npm run test:browser
 npm run test:pack
+npm run test:vsix
 ```
 
 `npm test` runs these tests:
@@ -13,8 +14,9 @@ npm run test:pack
 - The tests of the core, from review input files, with no git and no extractor.
 - The tests of `callmap-ts` in `callmap-ts/test/`, from the source. They run `callmap-ts review` on fixture repos with git history and read the page. They also run the conformance suite for TypeScript against `callmap-ts`.
 - The tests of `callmap-go` in `callmap-go/test/`. They run `go install` in `callmap-go/` with `GOPROXY=off` and an empty module cache. Then they run `callmap-go review` from that install on fixture repos, read the page, and run the conformance suite for Go against it. They also fail when the copy of the test globs in `callmap-go/` differs from `packages/scope/test-globs.json`, or when the copy of the languages data file differs from `packages/scope/languages.json`.
+- The tests of the VS Code extension in `callmap-vscode/test/`. They run both distributions on fixture repos, so they need `go`. A small stand-in takes the place of the module `vscode`.
 
-`npm test` does not run `npm run test:browser` or `npm run test:pack`.
+`npm test` does not run `npm run test:browser`, `npm run test:pack` or `npm run test:vsix`.
 
 The conformance suite runs the review command of a distribution on each fixture repo of its language. It compares the review input of the page with the expected file. Then it runs each contract case against the same review command. A contract case checks one rule of the command contract, with the same case text for each distribution. It compares the exit code, the line on standard output, the message on standard error and, where the rule changes it, the masked review input. The run fails when one fixture repo or one contract case fails. `packages/conformance/README.md` tells how the suite works and how to update an expected file.
 
@@ -39,6 +41,8 @@ If it finds no Chromium, the command fails and tells you how to get one.
 `npm run screenshots` makes the screenshots of the README and of `docs/reader-page.md` again, from the review input files of `packages/reader-page`. It makes each one in light mode and in dark mode, and writes them to `docs/screenshots/`. It finds Chromium in the same way.
 
 `npm run test:pack` packs `callmap-ts`. It installs the tarball with `npx` and runs `callmap-ts review` in 2 fixture repos, one with TypeScript and one with Go. It checks the page and the line that names the distribution of the other language. The tarball of `callmap-ts` may hold only the manifest, the README, the LICENSE and the built files in `dist/`. Any other file, such as a Go source file, fails the check. The install fetches `typescript` from npm, and the check needs no `go`. The `packed cli` job of the CI runs it on each pull request, and the release workflow runs it before it publishes `callmap-ts`.
+
+`npm run test:vsix` builds the `.vsix` of the VS Code extension and unpacks it with `unzip`. It checks that the code of the extension needs no package, and runs each distribution in the `.vsix` on a fixture repo. It needs `go`. The `callmap-vscode` job of the CI runs it after the tests of the extension. No check starts VS Code, so try the `.vsix` by hand after a change to the extension.
 
 ## The CI legs of each distribution
 
