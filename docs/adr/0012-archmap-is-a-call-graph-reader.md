@@ -4,6 +4,8 @@
 
 > Changed in part by ADR-0043. Callmap reads no Ruby, because Ruby has no type checker.
 
+> Changed in part by ADR-0045. Callmap gets a second job: the play engine runs the tests of a repo, and an editor shows the runs. The engine can give a change note that an agent wrote, with a label. The `review` command does not change.
+
 Archmap is a CLI that reads a repo with its language's own tools, builds the call graph of its functions, and writes one self-contained HTML page. The first command is `archmap review`: it shows each function that a branch changed, one hop of callers and callees around it, and the calls the branch added or removed. No model draws, proposes, labels or checks anything.
 
 The owner reviews AI-written code every day and cannot keep up with its volume. The skeleton drew flows of business logic with an AI trace pass, and a week of grilling, 2026-10-12 to 2026-10-18, moved away from it step by step. First Claude was to curate the flows beside a person. Then the owner asked how a map could reach 90% accuracy with no person or agent to confirm it. A measurement on a private app, recorded in `docs/research/2026-10-18-call-resolution/`, answered it: the TypeScript type checker tied 376 of 389 backend calls (96.7%) and 512 of 518 mobile calls (98.8%) to one function in the owner's code, at no token cost, and the same every time. The owner then chose to keep reading code, in a better way: "I am a software engineer and I still want to read code but in an improved way since we cannot keep up with AI written code." A diff shows changed lines in file order. The call graph shows where each change sits and how the changed files talk to each other.

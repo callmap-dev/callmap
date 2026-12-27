@@ -216,6 +216,32 @@ _Avoid_: step, depth
 A function one hop from a changed function that the branch did not change. Every view shows it greyed. In the Diff view, a click opens its own next hop. A function further from the change gets no mark. The hop counts in the base graph and in the branch graph, so the far end of a call that the branch removed is a neighbour too, and the page shows that call.
 _Avoid_: context function, related function
 
+### Play
+
+**Play engine**:
+The process that the `play` command of a distribution starts. It runs the tests of the repo, records each one and plays it again with a plan. It has no page. An editor extension starts it and shows what it gives. ADR-0045 records it.
+_Avoid_: playground, runner, server
+
+**Scenario**:
+One case that a test of the repo gives, with its name, its inputs and its expected result. One test can give more than one scenario.
+_Avoid_: flow, test case, story
+
+**Recording**:
+What the play engine keeps of one run of a scenario: its steps, its HTTP requests, its SQL statements, its checks and the rows of its tables.
+_Avoid_: trace, log, snapshot
+
+**Step**:
+One call of a function in a recording, with its inputs and its result. A step has the id of its function in the call graph. A step never adds a call to the call graph.
+_Avoid_: frame, span, event
+
+**Plan**:
+The changes of the user for one new run of a scenario: the seed statements, the request values and the calls that must fail.
+_Avoid_: what-if change, override, patch
+
+**Change note**:
+The reason of a change that a person or an agent wrote in a notes file. The play engine gives it with a label that says so. A change note is not a fact, and it changes no step and no call.
+_Avoid_: comment, explanation, annotation
+
 ### Release
 
 **Stable surface**:
