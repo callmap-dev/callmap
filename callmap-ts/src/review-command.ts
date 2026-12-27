@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import type { GraphDocument } from '@callmap/graph-document';
 import { packedSourcesOf, REVIEW_INPUT_FORMAT_VERSION } from '@callmap/review-input';
 import type { Checkout, ReviewInput } from '@callmap/review-input';
-import { effectiveScope, inScope, isSkippedDirectory } from '@callmap/scope';
+import { effectiveScope } from '@callmap/scope';
 import type { ReviewInvocation } from './arguments.ts';
 import { throughBaseCache } from './base-cache.ts';
 import { openInBrowser } from './browser.ts';
@@ -26,6 +26,7 @@ import {
 } from './git.ts';
 import { LANGUAGE_FILES } from './languages.ts';
 import { readerPageOf } from './reader-page.ts';
+import { isInReviewScope } from './review-scope.ts';
 import { sourcesOf } from './sources.ts';
 
 export class UnreadableGraphError extends Error {
@@ -55,12 +56,6 @@ const settled = <T>(result: PromiseSettledResult<T>): T => {
   if (result.status === 'rejected') throw result.reason;
   return result.value;
 };
-
-const inSkippedDirectory = (path: string): boolean =>
-  path.split('/').slice(0, -1).some(isSkippedDirectory);
-
-const isInReviewScope = (path: string, scope: readonly string[]): boolean =>
-  !inSkippedDirectory(path) && inScope(path, scope);
 
 const otherLanguageLinesOf = (
   { command, language }: Distribution,
