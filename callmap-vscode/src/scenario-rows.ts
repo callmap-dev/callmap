@@ -60,6 +60,13 @@ export interface FactRow {
   readonly text: string;
 }
 
+/** A click allows the addresses that the guard refused, and runs the tests again. */
+export interface AllowRow {
+  readonly kind: 'allow';
+  readonly id: string;
+  readonly addresses: readonly string[];
+}
+
 export interface PlayNotesRow {
   readonly kind: 'notes';
   readonly id: string;
@@ -74,6 +81,7 @@ export type ScenarioListRow =
   | DifferenceRow
   | MoreDifferencesRow
   | FactRow
+  | AllowRow
   | PlayNotesRow;
 
 /** What the list reads of the latest review. */
@@ -83,6 +91,9 @@ export interface ReviewedFunctions {
 }
 
 const MOST_DIFFERENCES = 30;
+
+export const allowTextOf = (addresses: readonly string[]): string =>
+  `Allow ${addresses.join(', ')} and run again`;
 
 const GROUPS: readonly GroupName[] = ['differs', 'calls', 'changed', 'other'];
 
@@ -115,7 +126,7 @@ const problemsFirst = (scenarios: readonly ScenarioResult[]): readonly ScenarioR
 ];
 
 export const rowsOfRun = (
-  { phase, scenarios, notes }: RunState,
+  { phase, scenarios, notes, refusedAddresses }: RunState,
   run: number,
   reviewed: ReviewedFunctions,
 ): readonly ScenarioListRow[] => {
@@ -136,6 +147,9 @@ export const rowsOfRun = (
     scenarios: inOrder.filter((result) => groupOf(result, reviewed) === name).map(rowOf),
   }));
   return [
+    ...(refusedAddresses.length === 0
+      ? []
+      : [{ kind: 'allow', id: 'allow', addresses: refusedAddresses } as const]),
     ...groups.filter((group) => group.scenarios.length > 0),
     ...(notes.length === 0 ? [] : [{ kind: 'notes', id: 'notes', count: notes.length } as const]),
   ];

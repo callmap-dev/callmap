@@ -10,7 +10,7 @@ The play engine runs only the test files that reach a changed file through their
 4. **A package that comes from a build does not count, and a note names it.** Git ignores the built files, so both versions of the code load the same ones and nothing can differ. The change shows in the tests of that package. The old code also keeps the new `package.json` of such a package, because the built files need the entries that they were built with.
 5. **The run stops when the first 5 test files give no scenario and all have the same problem.** Such a problem is in the setup, such as a database that is not there. The view shows it.
 6. **The problem names the addresses that the guard refused.** The error of a test says only that the database does not answer.
-7. **A button on that error allows the address and runs the tests again.** It has only addresses of this machine, so one click never opens the way to a remote service. It writes to the settings of the user. When the repo has a list of its own, it writes there, because VS Code uses that one.
+7. **A button on that error and a row in the view allow the address and run the tests again.** They have only addresses of this machine, so one click never opens the way to a remote service. The address goes to the settings of the user. When the repo has a list of its own, the address goes there, because VS Code uses that one.
 
 ## Considered options
 

@@ -13,7 +13,7 @@ import { startPlayEngine, STOPPED } from './play-engine.ts';
 import type { PlayEngine, PlayEngines } from './play-engine.ts';
 import { allowAddresses, playSettingsOf } from './play-settings.ts';
 import { SCENARIO_LIST_VIEW, scenarioListOf } from './scenario-list.ts';
-import { runsChangedCode } from './scenario-rows.ts';
+import { allowTextOf, runsChangedCode } from './scenario-rows.ts';
 import type { ReviewedFunctions, StepRow } from './scenario-rows.ts';
 import { stepDocumentsOf } from './step-documents.ts';
 import { testRunOf } from './test-run.ts';
@@ -98,6 +98,7 @@ export const scenariosOf = ({
   let reviewed: ReviewedFunctions = { isChanged: () => false, nameOf: (id) => id };
   let functions: ReadonlyMap<FunctionId, ReviewFunction> = new Map();
   let current: TestRun | undefined;
+  let allowRefused: (() => Promise<void>) | undefined;
   let runs = 0;
   let running = false;
 
@@ -147,15 +148,22 @@ export const scenariosOf = ({
     problem: string,
     addresses: readonly string[],
   ): Promise<void> => {
-    const button = `Allow ${addresses.join(', ')} and run again`;
-    if ((await window.showErrorMessage(problem, button)) !== button) return;
-    try {
-      await allowAddresses(folder, addresses);
-    } catch (error) {
-      onError(error);
-      return;
-    }
-    await runTests(message);
+    const allow = async (): Promise<void> => {
+      // The list and the error offer the same, and the second click must not stop the new run.
+      if (allowRefused !== allow) return;
+      allowRefused = undefined;
+      try {
+        await allowAddresses(folder, addresses);
+      } catch (error) {
+        allowRefused = allow;
+        onError(error);
+        return;
+      }
+      await runTests(message);
+    };
+    allowRefused = allow;
+    const button = allowTextOf(addresses);
+    if ((await window.showErrorMessage(problem, button)) === button) await allow();
   };
 
   const startRun = (
@@ -195,6 +203,7 @@ export const scenariosOf = ({
 
   const runTests = async (earlier?: StartMessage): Promise<void> => {
     stopCurrent();
+    allowRefused = undefined;
     runs += 1;
     const number = runs;
     log.clear();
@@ -265,6 +274,7 @@ export const scenariosOf = ({
     commands.registerCommand('callmap.stopTests', stopTests),
     commands.registerCommand('callmap.showStep', showStep),
     commands.registerCommand('callmap.compareStep', compareStep),
+    commands.registerCommand('callmap.allowAddresses', () => allowRefused?.()),
     commands.registerCommand('callmap.showPlayNotes', showNotes),
   ];
   return {

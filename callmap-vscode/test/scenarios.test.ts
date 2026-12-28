@@ -838,6 +838,15 @@ describe('an address that the guard refused', () => {
     expect(editor.savedSettings).toMatchObject([{ target: 2 }]);
   });
 
+  it('has a row in the list that does the same, also when the error is gone', async () => {
+    await refuse();
+    await untilMessage(PROBLEM);
+    await click('Allow 127.0.0.1:5432 and run again');
+    await untilStartedAgain();
+    expect(received()[1]).toMatchObject({ allowedAddresses: ['127.0.0.1:5432'] });
+    expect(await list()).toEqual([]);
+  });
+
   it('stays refused when the user closes the error', async () => {
     await refuse();
     await untilMessage(PROBLEM);

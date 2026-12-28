@@ -99,6 +99,10 @@
         "title": "Compare the old and the new values"
       },
       {
+        "command": "callmap.allowAddresses",
+        "title": "Allow the refused addresses and run the tests again"
+      },
+      {
         "command": "callmap.showPlayNotes",
         "title": "Show the notes of the tests",
         "category": "Callmap"
@@ -138,6 +142,10 @@
         },
         {
           "command": "callmap.compareStep",
+          "when": "false"
+        },
+        {
+          "command": "callmap.allowAddresses",
           "when": "false"
         }
       ]

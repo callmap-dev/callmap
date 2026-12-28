@@ -1,7 +1,8 @@
 import { ThemeColor, ThemeIcon, TreeItem, TreeItemCollapsibleState } from 'vscode';
 import type { ChangedCheck, CodeVersion, ComparedStep, Difference, Scenario } from '@callmap/play';
-import { hasRowsBelow } from './scenario-rows.ts';
+import { allowTextOf, hasRowsBelow } from './scenario-rows.ts';
 import type {
+  AllowRow,
   CheckRow,
   DifferenceRow,
   FactRow,
@@ -202,6 +203,17 @@ const factItemOf = ({ kind, id, text }: FactRow): TreeItem => {
   return item;
 };
 
+const allowItemOf = ({ id, addresses }: AllowRow): TreeItem => {
+  const title = allowTextOf(addresses);
+  const item = new TreeItem(title);
+  item.id = id;
+  item.iconPath = new ThemeIcon('unlock');
+  item.tooltip =
+    'Save the address in the setting callmap.play.allowedAddresses, and run the tests again';
+  item.command = { command: 'callmap.allowAddresses', title };
+  return item;
+};
+
 const notesItemOf = ({ id, count }: PlayNotesRow): TreeItem => {
   const item = new TreeItem(count === 1 ? '1 note' : `${String(count)} notes`);
   item.id = id;
@@ -228,6 +240,8 @@ export const itemOfRow = (row: ScenarioListRow): TreeItem => {
     case 'fact':
     case 'problem':
       return factItemOf(row);
+    case 'allow':
+      return allowItemOf(row);
     case 'notes':
       return notesItemOf(row);
   }
