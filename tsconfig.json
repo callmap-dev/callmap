@@ -33,6 +33,7 @@
     "callmap-ts/build-notices.ts",
     "callmap-go/test/**/*.ts",
     "callmap-vscode/**/*.ts",
+    "play-ts/**/*.ts",
     "test/**/*.ts",
     "vitest.config.ts",
     "vitest.browser.config.ts",

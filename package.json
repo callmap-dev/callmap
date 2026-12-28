@@ -8,7 +8,8 @@
   "workspaces": [
     "packages/*",
     "callmap-ts",
-    "callmap-vscode"
+    "callmap-vscode",
+    "play-ts"
   ],
   "scripts": {
     "build": "npm run build --workspace @callmap/reader-page --workspace callmap-ts",
