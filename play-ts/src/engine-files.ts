@@ -1,7 +1,11 @@
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 
-/** The folder that holds `dist` and the `typescript` package. The build puts this file in `dist`. */
-export const ENGINE_FOLDER = join(import.meta.dirname, '..');
+/** The folders that the recorder loads its code from: the one that holds `dist`, and the `typescript` package, which can be outside it. */
+export const ENGINE_FOLDERS: readonly string[] = [
+  join(import.meta.dirname, '..'),
+  dirname(createRequire(import.meta.url).resolve('typescript/package.json')),
+];
 
 /**
  * Jest leaves out each frame of `node_modules` when it looks for the test file in a stack. Without

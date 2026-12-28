@@ -117,6 +117,12 @@ jobs:
 
       - run: npm ci
 
+      # The guard needs bubblewrap 0.11 or later for its overlay.
+      - run: sudo apt-get update && sudo apt-get install --yes bubblewrap && bwrap --version
+
+      # Ubuntu lets only programs with an AppArmor profile make a user namespace, and bubblewrap needs one.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - run: npm test -- callmap-vscode/test
 
       # It builds the .vsix, and runs the engines that the .vsix carries.

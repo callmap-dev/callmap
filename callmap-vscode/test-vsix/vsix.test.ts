@@ -2,11 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { NoteMessage, ScenariosMessage, StateMessage } from '@callmap/play';
 import { pageOfTemplate, reviewInputOfPage } from '@callmap/review-input';
 import { templateWithContentPolicy } from '@callmap/reader-page/page-template';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { conformanceRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
+import { shopRepo } from '../../play-ts/test/shop.ts';
 import { carriedEnginesOf, engineReviewOf } from '../src/engine.ts';
 import { carriedPlayEnginesOf, startPlayEngine } from '../src/play-engine.ts';
 
@@ -61,27 +63,42 @@ describe('the .vsix', () => {
     expect(reviewInputOfPage(pageOfTemplate(template, input))).toEqual(input);
   });
 
-  it('carries the play engine, which starts and reads its settings', async () => {
+  it('carries the play engine, which runs the tests of a repo on both versions behind its guard', async () => {
     const engine = carriedPlayEnginesOf(extension)['callmap-ts'];
     if (engine === undefined) throw new Error('no play engine');
-    const repo = conformanceRepo('typescript/review');
-    const problem = await new Promise<string>((resolve) => {
-      startPlayEngine(
+    const { folder: repo, base } = shopRepo();
+    const told: (StateMessage | ScenariosMessage | NoteMessage)[] = [];
+    await new Promise<void>((resolve, reject) => {
+      const session = startPlayEngine(
         engine,
         {
           kind: 'start',
           repo,
-          base: 'main',
+          base,
           work: tempDir('callmap-vsix-play-'),
           packageFolder: '',
           environment: {},
           allowedAddresses: [],
-          acceptsNoGuard: true,
+          acceptsNoGuard: false,
         },
-        { onMessage: () => undefined, onLog: () => undefined, onEnd: resolve },
+        {
+          onMessage: (message) => {
+            told.push(message);
+            if (message.kind !== 'state' || message.phase !== 'ready') return;
+            session.stop();
+            resolve();
+          },
+          onLog: () => undefined,
+          onEnd: (problem) => {
+            reject(new Error(problem));
+          },
+        },
       );
     });
-    expect(problem).toContain('There is no Jest in');
+    const versions = told.flatMap((message) =>
+      message.kind === 'scenarios' && message.scenarios.length > 0 ? [message.version] : [],
+    );
+    expect([...new Set(versions)].sort()).toEqual(['new', 'old']);
   });
 
   it('holds one copy of typescript for callmap-ts and the play engine', () => {

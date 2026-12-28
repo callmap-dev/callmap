@@ -39,6 +39,7 @@ const INSIDE_ICON = iconOf('symbol-function', 'gitDecoration.modifiedResourceFor
 
 const GROUP_LABELS: Readonly<Record<GroupName, string>> = {
   differs: 'Something differs',
+  calls: 'Only the calls differ',
   changed: 'Runs changed code',
   other: 'Other',
 };

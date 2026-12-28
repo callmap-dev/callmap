@@ -439,6 +439,34 @@ describe('the list of scenarios', () => {
     expect(groups).toEqual([2, 2, 1]);
   });
 
+  it('keeps a scenario that only calls another function below one with another value or outcome', async () => {
+    const withNewCall = recordingOf([call(HEADING, 'A', [call(TAXED, 4)])]);
+    giveAnswers({
+      ...answersFor('adds', OLD, NEW),
+      ...answersFor('prints', PLAIN, withNewCall),
+      ...answersFor('titles', PLAIN, withNewCall),
+    });
+    await startTests();
+    say(
+      ran('old', scenarioOf('prints'), scenarioOf('titles', { line: 2 }), scenarioOf('adds')),
+      ran(
+        'new',
+        scenarioOf('prints'),
+        scenarioOf('titles', { line: 2, outcome: 'failed' }),
+        scenarioOf('adds'),
+      ),
+      stateOf('ready'),
+    );
+    await untilMessage('Something differs in 3 of 3 scenarios.');
+    expect(await groupsAndScenarios()).toEqual([
+      'Something differs | 2',
+      '  adds | differs',
+      '  titles | passed in the old code, failed in the new code',
+      'Only the calls differ | 1',
+      '  prints | differs',
+    ]);
+  });
+
   it('shows the scenarios and the progress while the other tests run', async () => {
     await startTests();
     expect(message()).toBe('The play engine reads the repo.');

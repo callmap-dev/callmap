@@ -24,7 +24,7 @@ The first play engine runs the Jest tests of a repo on the old code and on the n
 ### The extension
 
 12. **Code runs only after the user presses "Run the tests".** A review never starts a play engine.
-13. **The scenarios are a native tree view below the changed functions.** It has 3 groups: "Something differs", "Runs changed code" and "Other". The scenarios come while the other tests run.
+13. **The scenarios are a native tree view below the changed functions.** It has 4 groups: "Something differs", "Only the calls differ", "Runs changed code" and "Other". One new helper function changes the calls of each scenario that reaches it, so a scenario with the same values stands below those with other values. The scenarios come while the other tests run.
 14. **A problem is never "no difference".** A scenario whose comparison failed shows the problem on its row, and the line above the list counts these scenarios. A scenario that nobody compared, because the user stopped the tests, shows that too.
 15. **A click on a step goes to the map and to the real file.** A click on a difference opens the diff editor of VS Code with the old and the new inputs and result as JSON.
 16. **The extension finds a play engine by the distribution of the language.** It does the same for a review engine, so it names no language. A language with no entry has no play engine yet.

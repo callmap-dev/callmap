@@ -36,7 +36,7 @@ The extension does not run in a workspace that you do not trust, because a revie
 
 Press "Run the tests" in the view "Scenarios". Callmap runs each Jest test on the old code, which is the base of the review, and on the new code, which is on your disk. It never runs a test before you press the button.
 
-- Each test is a scenario. "Something differs" holds the scenarios with another value, another call or another outcome. "Runs changed code" holds those that run a changed function and give no difference. "Other" holds the rest.
+- Each test is a scenario. "Something differs" holds the scenarios with another value or another outcome. "Only the calls differ" holds those that call other functions and give the same values. "Runs changed code" holds those that run a changed function and give no difference. "Other" holds the rest.
 - Open a scenario to see its steps, one for each call. A step shows its result, and a mark when it differs or when only one version has it. The path to the first difference is open.
 - Click a step. The map selects its function, and its file opens at its line. A removed function has no file.
 - Click a difference, such as `result.total: 3 → 4`. The diff editor shows the old and the new inputs and result.

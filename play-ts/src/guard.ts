@@ -6,7 +6,7 @@ import type { GuardSettings } from '../recorder/settings.ts';
 import { runToEnd } from './child-processes.ts';
 import type { Command, EndedProcess } from './child-processes.ts';
 import { addressesOfThisMachineIn, openDoors, readAddress } from './doors.ts';
-import { ENGINE_FOLDER, recorderFile } from './engine-files.ts';
+import { ENGINE_FOLDERS, recorderFile } from './engine-files.ts';
 import { envFilesIn } from './env-files.ts';
 
 /** The texts of another version of the code. They lie over the repo in the guard, so there is no checkout. */
@@ -65,7 +65,7 @@ const wallsOf = (
   // These 2 folders hold the sockets of services, such as the one of Docker.
   ...['--tmpfs', '/tmp'],
   ...['--tmpfs', '/run'],
-  ...['--ro-bind', ENGINE_FOLDER, ENGINE_FOLDER],
+  ...ENGINE_FOLDERS.flatMap((folder) => ['--ro-bind', folder, folder]),
   ...['--ro-bind', doors, DOORS_IN_THE_GUARD],
   ...['--overlay-src', repo],
   ...(layer === undefined ? [] : ['--overlay-src', layer.texts]),

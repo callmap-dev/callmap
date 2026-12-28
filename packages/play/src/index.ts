@@ -1,5 +1,10 @@
 export type { ChangedCheck } from './changed-checks.ts';
-export { comparisonOf, comparisonWithoutNoiseOf, hasDifference } from './compare.ts';
+export {
+  comparisonOf,
+  comparisonWithoutNoiseOf,
+  hasDifference,
+  hasOtherValues,
+} from './compare.ts';
 export type {
   ComparedRecordings,
   ComparedStep,

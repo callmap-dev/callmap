@@ -49,6 +49,13 @@ const isMarked = ({ mark, differsInside }: ComparedStep): boolean =>
 export const hasDifference = ({ steps, checks }: Comparison): boolean =>
   checks.length > 0 || steps.some(isMarked);
 
+const hasOtherValue = ({ mark, steps }: ComparedStep): boolean =>
+  mark === 'differs' || steps.some(hasOtherValue);
+
+/** Without another value, the versions differ only in the calls that they make. */
+export const hasOtherValues = ({ steps, checks }: Comparison): boolean =>
+  checks.length > 0 || steps.some(hasOtherValue);
+
 const comparedStepsOf = (
   pairs: readonly StepPair[],
   findings: ReadonlyMap<string, Finding>,

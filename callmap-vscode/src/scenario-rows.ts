@@ -1,10 +1,11 @@
 import type { FunctionId } from '@callmap/graph-document';
+import { hasOtherValues } from '@callmap/play';
 import type { ChangedCheck, CodeVersion, ComparedStep, Difference } from '@callmap/play';
 import { messageOf } from './branch-review.ts';
 import { onlyVersionOf } from './test-run.ts';
 import type { RunState, ScenarioResult, TestRun } from './test-run.ts';
 
-export type GroupName = 'differs' | 'changed' | 'other';
+export type GroupName = 'differs' | 'calls' | 'changed' | 'other';
 
 export interface GroupRow {
   readonly kind: 'group';
@@ -83,7 +84,7 @@ export interface ReviewedFunctions {
 
 const MOST_DIFFERENCES = 30;
 
-const GROUPS: readonly GroupName[] = ['differs', 'changed', 'other'];
+const GROUPS: readonly GroupName[] = ['differs', 'calls', 'changed', 'other'];
 
 export const runsChangedCode = (
   { old, new: next }: ScenarioResult,
@@ -91,7 +92,9 @@ export const runsChangedCode = (
 ): boolean => [old, next].some((scenario) => scenario?.functions.some(isChanged) ?? false);
 
 const groupOf = (result: ScenarioResult, reviewed: ReviewedFunctions): GroupName => {
-  if (result.comparison.kind === 'differs') return 'differs';
+  const { comparison: state, old, new: next } = result;
+  if (state.kind === 'differs')
+    return hasOtherValues(state.comparison) || old?.outcome !== next?.outcome ? 'differs' : 'calls';
   return runsChangedCode(result, reviewed) ? 'changed' : 'other';
 };
 
