@@ -4,6 +4,7 @@ Each version of Callmap gets a section here. The changes that no version holds y
 
 ## Unreleased
 
+- The VS Code extension runs the tests of the repo and shows what a branch does, as ADR-0048 records. "Run the tests" in the view "Scenarios" plays each Jest test on the old code and on the new code, behind a guard. The scenarios where something differs come first. Each step shows its result, and a difference opens the old and the new values in the diff editor. A time, a random id and the order of parallel calls give no mark. The tests run only when the user asks for it.
 - A VS Code extension shows the review of a branch, as ADR-0047 records. The Callmap icon opens the list of the changed functions. A click on a function selects it on the map and opens its file next to it. The extension carries `callmap-ts` and `callmap-go`. It is for Linux on x64, no store has it, and `npm run vsix` builds it.
 - `callmap-ts review --print-input` and `callmap-go review --print-input` print the review input on standard output, as one line of JSON, and write no page.
 - The reader page looks like VS Code, as ADR-0046 records. In a VS Code tab, it takes its colours and fonts from the active theme. In a browser, it has the colours of the default themes of VS Code, Light 2026 and Dark 2026. The page now needs Chrome 123, Firefox 121 or Safari 17.5, or a later version.

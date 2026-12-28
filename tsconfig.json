@@ -33,6 +33,7 @@
     "callmap-ts/build-notices.ts",
     "callmap-go/test/**/*.ts",
     "callmap-vscode/**/*.ts",
+    "play-ts/**/*.ts",
     "test/**/*.ts",
     "vitest.config.ts",
     "vitest.browser.config.ts",
@@ -41,5 +42,5 @@
     "vitest.vsix.config.ts",
     "eslint.config.js"
   ],
-  "exclude": ["test/fixture-repos/**", "callmap-vscode/dist/**"]
+  "exclude": ["test/fixture-repos/**", "callmap-vscode/dist/**", "play-ts/dist/**"]
 }

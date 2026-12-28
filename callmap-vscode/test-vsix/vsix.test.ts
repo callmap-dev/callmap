@@ -1,13 +1,17 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { NoteMessage, ScenariosMessage, StateMessage } from '@callmap/play';
 import { pageOfTemplate, reviewInputOfPage } from '@callmap/review-input';
 import { templateWithContentPolicy } from '@callmap/reader-page/page-template';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { conformanceRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
+import type { ToolName } from '../../play-ts/test/play-repo.ts';
+import { shopRepo } from '../../play-ts/test/shop.ts';
 import { carriedEnginesOf, engineReviewOf } from '../src/engine.ts';
+import { carriedPlayEnginesOf, startPlayEngine } from '../src/play-engine.ts';
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const VSIX = join(REPO_ROOT, 'callmap-vscode', 'out', 'callmap-linux-x64.vsix');
@@ -58,5 +62,54 @@ describe('the .vsix', () => {
     expect(input.branch.flatMap(({ functions }) => functions).length).toBeGreaterThan(0);
     const template = templateWithContentPolicy(fileOf('dist/page-template.html'), 'dGVzdA');
     expect(reviewInputOfPage(pageOfTemplate(template, input))).toEqual(input);
+  });
+
+  it.each<ToolName>(['Jest', 'Vitest'])(
+    'carries the play engine, which runs the tests of %s on both versions behind its guard',
+    async (tool) => {
+      const engine = carriedPlayEnginesOf(extension)['callmap-ts'];
+      if (engine === undefined) throw new Error('no play engine');
+      const { folder: repo, base } = shopRepo(tool);
+      const told: (StateMessage | ScenariosMessage | NoteMessage)[] = [];
+      await new Promise<void>((resolve, reject) => {
+        const session = startPlayEngine(
+          engine,
+          {
+            kind: 'start',
+            repo,
+            base,
+            work: tempDir('callmap-vsix-play-'),
+            packageFolder: '',
+            environment: {},
+            allowedAddresses: [],
+            runsAllTests: false,
+            acceptsNoGuard: false,
+          },
+          {
+            onMessage: (message) => {
+              told.push(message);
+              if (message.kind !== 'state' || message.phase !== 'ready') return;
+              session.stop();
+              resolve();
+            },
+            onLog: () => undefined,
+            onEnd: (problem) => {
+              reject(new Error(problem));
+            },
+          },
+        );
+      });
+      const versions = told.flatMap((message) =>
+        message.kind === 'scenarios' && message.scenarios.length > 0 ? [message.version] : [],
+      );
+      expect([...new Set(versions)].sort()).toEqual(['new', 'old']);
+    },
+  );
+
+  it('holds one copy of typescript for callmap-ts and the play engine', () => {
+    const copies = readdirSync(extension, { recursive: true, encoding: 'utf8' }).filter((path) =>
+      path.endsWith('node_modules/typescript/package.json'),
+    );
+    expect(copies).toEqual(['dist/engines/node_modules/typescript/package.json']);
   });
 });

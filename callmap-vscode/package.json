@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "publisher": "callmap",
-  "description": "Callmap in VS Code: the review of a branch as a list and a map of its changed functions.",
+  "description": "Callmap in VS Code: the review of a branch as a list and a map of its changed functions, and what its tests do in the old and the new code.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -25,7 +25,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "A review runs git and the tools of the language in the repo."
+      "description": "A review runs git and the tools of the language in the repo. \"Run the tests\" also runs the tests and the code of the repo."
     },
     "virtualWorkspaces": false
   },
@@ -45,6 +45,11 @@
         {
           "id": "callmap.changedFunctions",
           "name": "Changed functions",
+          "icon": "icons/callmap.svg"
+        },
+        {
+          "id": "callmap.scenarios",
+          "name": "Scenarios",
           "icon": "icons/callmap.svg"
         }
       ]
@@ -67,8 +72,39 @@
         "title": "Show the function"
       },
       {
+        "command": "callmap.runTests",
+        "title": "Run the tests",
+        "category": "Callmap",
+        "icon": "$(play)",
+        "enablement": "!callmap.testsRun"
+      },
+      {
+        "command": "callmap.stopTests",
+        "title": "Stop the tests",
+        "category": "Callmap",
+        "icon": "$(debug-stop)",
+        "enablement": "callmap.testsRun"
+      },
+      {
         "command": "callmap.showNotes",
         "title": "Show the notes of the review",
+        "category": "Callmap"
+      },
+      {
+        "command": "callmap.showStep",
+        "title": "Show the function of the step"
+      },
+      {
+        "command": "callmap.compareStep",
+        "title": "Compare the old and the new values"
+      },
+      {
+        "command": "callmap.allowAddresses",
+        "title": "Allow the refused addresses and run the tests again"
+      },
+      {
+        "command": "callmap.showPlayNotes",
+        "title": "Show the notes of the tests",
         "category": "Callmap"
       }
     ],
@@ -83,14 +119,90 @@
           "command": "callmap.refreshReview",
           "group": "navigation@2",
           "when": "view == callmap.changedFunctions"
+        },
+        {
+          "command": "callmap.runTests",
+          "group": "navigation@1",
+          "when": "view == callmap.scenarios && !callmap.testsRun"
+        },
+        {
+          "command": "callmap.stopTests",
+          "group": "navigation@1",
+          "when": "view == callmap.scenarios && callmap.testsRun"
         }
       ],
       "commandPalette": [
         {
           "command": "callmap.showFunction",
           "when": "false"
+        },
+        {
+          "command": "callmap.showStep",
+          "when": "false"
+        },
+        {
+          "command": "callmap.compareStep",
+          "when": "false"
+        },
+        {
+          "command": "callmap.allowAddresses",
+          "when": "false"
         }
       ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "callmap.scenarios",
+        "contents": "See what the branch does. Callmap runs the tests of the repo on the old and the new code, and shows each call whose values differ.\n[Run the tests](command:callmap.runTests)",
+        "when": "!callmap.testsRun"
+      }
+    ],
+    "configuration": {
+      "title": "Callmap",
+      "properties": {
+        "callmap.play.packageFolder": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The folder with the test setup, from the root of the repo, such as `apps/api`. Write `.` for the root. When it is empty, Callmap takes the folder above the changed files that has a `package.json` and Jest or Vitest, and asks when there is more than one."
+        },
+        "callmap.play.testConfig": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The Jest or Vitest config that the tests use, from the folder of `#callmap.play.packageFolder#`. When it is empty, the test tool finds its own config."
+        },
+        "callmap.play.environment": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "scope": "resource",
+          "markdownDescription": "The only environment variables that the tests get. The tests can reach an address of this machine that a value names, such as `postgres://localhost:5432/test`."
+        },
+        "callmap.play.allowedAddresses": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "scope": "resource",
+          "markdownDescription": "More addresses that the tests can reach, such as `127.0.0.1:6379`. The guard refuses every other address."
+        },
+        "callmap.play.runAllTests": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "markdownDescription": "Runs each test file. When it is off, Callmap runs only the test files that reach a changed file through their imports."
+        },
+        "callmap.play.acceptNoGuard": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "markdownDescription": "Runs the tests with no guard when the system cannot give one. **Then the code of the repo can change or delete each file that you can change, and it can reach every address, such as a real database or a mail service.** Only your user settings can turn it on. A repo cannot."
+        }
+      }
     }
   },
   "scripts": {
@@ -99,6 +211,8 @@
   },
   "devDependencies": {
     "@callmap/graph-document": "*",
+    "@callmap/play": "*",
+    "@callmap/play-ts": "*",
     "@callmap/reader-page": "*",
     "@callmap/review": "*",
     "@callmap/review-input": "*",

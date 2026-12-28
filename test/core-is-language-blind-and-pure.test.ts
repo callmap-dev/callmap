@@ -85,6 +85,7 @@ describe('the core', () => {
     expect(corePackages).toEqual([
       'editor-link',
       'graph-document',
+      'play',
       'review',
       'review-input',
       'scope',

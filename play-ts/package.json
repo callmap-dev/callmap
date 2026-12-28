@@ -1,0 +1,21 @@
+{
+  "name": "@callmap/play-ts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The play engine of Callmap for the Jest and Vitest tests of a TypeScript repo.",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "build": "node build.ts"
+  },
+  "devDependencies": {
+    "@callmap/graph-document": "*",
+    "@callmap/play": "*",
+    "@callmap/scope": "*",
+    "callmap-ts": "*",
+    "rolldown": "^1.2.14"
+  }
+}

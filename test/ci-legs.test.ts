@@ -96,4 +96,18 @@ describe('the lint and the tests of the core and of the page', () => {
     expect(job).toContain('- run: npm test -- callmap-vscode/test');
     expect(job).toContain('- run: npm run test:vsix');
   });
+
+  it('leave the tests of the play engine to a job that lets its guard start', () => {
+    expect(jobOf('lint-and-test')).toContain("--exclude 'play-ts/**'");
+    const job = jobOf('play-ts');
+    expect(job).toContain('    runs-on: ubuntu-latest\n');
+    const tests = job.indexOf('- run: npm test -- play-ts/test');
+    for (const step of [
+      'sudo apt-get install --yes bubblewrap',
+      'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0',
+    ]) {
+      expect(job.indexOf(step), step).toBeGreaterThan(-1);
+      expect(tests, step).toBeGreaterThan(job.indexOf(step));
+    }
+  });
 });

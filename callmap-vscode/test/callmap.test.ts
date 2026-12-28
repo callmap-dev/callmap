@@ -10,7 +10,7 @@ import { tempDir } from '../../test/temp-dir.ts';
 import { buildCallmapGo } from '../build-callmap-go.ts';
 import { startCallmap } from '../src/callmap.ts';
 import type { Engines } from '../src/engine.ts';
-import { editor, resetEditor, run, showView, ThemeIcon } from './fake-vscode.ts';
+import { channelOf, editor, resetEditor, run, showView, ThemeIcon, viewOf } from './fake-vscode.ts';
 import type { FakePanel } from './fake-vscode.ts';
 
 const CALLMAP_TS = fileURLToPath(new URL('../../callmap-ts/src/cli.ts', import.meta.url));
@@ -41,16 +41,24 @@ afterEach(() => {
 
 const openEditorAt = (...folders: readonly string[]): void => {
   resetEditor(...folders);
-  const callmap = startCallmap({ engines, pageTemplate: () => template, iconFolder: '/icons' });
+  const callmap = startCallmap({
+    engines,
+    playEngines: {},
+    storageFolder: undefined,
+    pageTemplate: () => template,
+    iconFolder: '/icons',
+  });
   stop = () => {
     callmap.dispose();
   };
 };
 
-const childrenOf = (row?: unknown): readonly unknown[] =>
-  (editor.tree?.getChildren(row) ?? []) as readonly unknown[];
+const functionList = () => viewOf('callmap.changedFunctions');
 
-const itemOf = (row: unknown): TreeItem => editor.tree?.getTreeItem(row) as TreeItem;
+const childrenOf = (row?: unknown): readonly unknown[] =>
+  (functionList().tree.getChildren(row) ?? []) as readonly unknown[];
+
+const itemOf = (row: unknown): TreeItem => functionList().tree.getTreeItem(row) as TreeItem;
 
 const iconOf = ({ iconPath }: TreeItem): string => {
   if (!(iconPath instanceof ThemeIcon)) return '';
@@ -124,7 +132,7 @@ describe('the list of changed functions', () => {
     openEditorAt(repo);
     await run('callmap.openReview');
     expect(list()).toEqual([]);
-    expect(editor.message).toBe('The branch changed no function.');
+    expect(functionList().message).toBe('The branch changed no function.');
     expect(editor.information).toEqual(['The branch changed no function.']);
     expect(editor.panels).toEqual([]);
   });
@@ -232,13 +240,14 @@ describe('the notes of an engine', () => {
   it('are in the output channel, and the last row of the list opens it', async () => {
     openEditorAt(goRepo());
     await run('callmap.refreshReview');
-    const notes = editor.notes.trim().split('\n');
+    const { text } = channelOf('Callmap');
+    const notes = text.trim().split('\n');
     expect(notes).toHaveLength(2);
-    expect(editor.notes).toContain('callmap-go');
+    expect(text).toContain('callmap-go');
     const last = itemOf(childrenOf().at(-1));
     expect(last.label).toBe('2 notes');
     await run(last.command?.command ?? '');
-    expect(editor.notesShown).toBe(1);
+    expect(channelOf('Callmap').shown).toBe(1);
   });
 });
 
@@ -250,7 +259,7 @@ describe('a review that cannot run', () => {
     await run('callmap.openReview');
     expect(editor.errors).toHaveLength(1);
     expect(editor.errors[0]).toContain('tsconfig.json');
-    expect(editor.message).toBe(editor.errors[0]);
+    expect(functionList().message).toBe(editor.errors[0]);
     expect(editor.panels).toEqual([]);
   });
 
@@ -258,7 +267,7 @@ describe('a review that cannot run', () => {
     openEditorAt(tempDir('callmap-vscode-no-repo-'));
     await run('callmap.openReview');
     expect(editor.errors).toHaveLength(1);
-    expect(editor.message).toBe(editor.errors[0]);
+    expect(functionList().message).toBe(editor.errors[0]);
   });
 
   it('asks for a folder when none is open', async () => {

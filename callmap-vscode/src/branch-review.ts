@@ -2,7 +2,7 @@ import type { LanguageFiles } from 'callmap-ts/src/languages.ts';
 import { reviewOf } from '@callmap/review';
 import type { Review } from '@callmap/review';
 import type { ReviewInput } from '@callmap/review-input';
-import { changedLanguagesOf } from './changed-languages.ts';
+import { branchChangeOf } from './changed-languages.ts';
 import { engineReviewOf } from './engine.ts';
 import type { Engines } from './engine.ts';
 
@@ -41,7 +41,7 @@ const languageReviewOf = async (
 
 export const branchReviewOf = async (folder: string, engines: Engines): Promise<BranchReview> => {
   const outcomes = await Promise.all(
-    changedLanguagesOf(folder).map((language) =>
+    branchChangeOf(folder, { withTests: false }).languages.map((language) =>
       languageReviewOf(language, engines, folder).catch((error: unknown): FailedReview => ({
         language,
         message: messageOf(error),

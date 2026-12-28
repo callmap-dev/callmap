@@ -71,6 +71,14 @@ describe('the reader page in a webview', () => {
     );
   });
 
+  it('selects a function that the Diff view does not show yet', async () => {
+    const page = await readerPageOf('review', LOOK);
+    const box = page.locator('#graph [data-box="src/report.ts#heading"]');
+    expect(await box.count()).toBe(0);
+    await selectFromHost(page, 'src/report.ts#heading', 'heading');
+    expect(await box.getAttribute('class')).toContain('selected');
+  });
+
   it('keeps the selected function in sight when the editor makes the page narrow', async () => {
     const page = await readerPageOf('review', LOOK);
     await selectFromHost(page, RECEIPT, 'receipt');

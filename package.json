@@ -8,7 +8,8 @@
   "workspaces": [
     "packages/*",
     "callmap-ts",
-    "callmap-vscode"
+    "callmap-vscode",
+    "play-ts"
   ],
   "scripts": {
     "build": "npm run build --workspace @callmap/reader-page --workspace callmap-ts",
@@ -21,7 +22,7 @@
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:pack": "vitest run --config vitest.pack.config.ts",
     "test:vsix": "vitest run --config vitest.vsix.config.ts",
-    "vsix": "npm run build --workspace callmap-ts && npm run vsix --workspace callmap-vscode",
+    "vsix": "npm run build --workspace callmap-ts --workspace @callmap/play-ts && npm run vsix --workspace callmap-vscode",
     "conformance": "node packages/conformance/src/cli.ts",
     "audit": "node packages/gates/src/audit.ts",
     "field-run": "node packages/gates/src/field-run.ts",
@@ -32,10 +33,13 @@
     "node": ">=22.18"
   },
   "devDependencies": {
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.2.0",
     "ajv": "^6.15.0",
     "eslint": "^10.8.1",
+    "jest": "^30.5.2",
     "playwright-core": "1.64.1",
     "prettier": "^3.9.6",
     "typescript": "^6.0.3",

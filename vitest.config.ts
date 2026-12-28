@@ -14,6 +14,7 @@ export default defineConfig({
       'callmap-ts/test/**/*.test.ts',
       'callmap-go/test/**/*.test.ts',
       'callmap-vscode/test/**/*.test.ts',
+      'play-ts/test/**/*.test.ts',
       'test/**/*.test.ts',
     ],
     environment: 'node',

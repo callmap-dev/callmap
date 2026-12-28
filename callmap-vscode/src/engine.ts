@@ -13,10 +13,13 @@ export interface Engine {
 export type Engines = Readonly<Record<string, Engine>>;
 
 /** The program of the editor is Electron, and it runs as Node.js only with this variable. */
-const AS_NODE = { ELECTRON_RUN_AS_NODE: '1' };
+export const AS_NODE = { ELECTRON_RUN_AS_NODE: '1' };
+
+export const engineFolderOf = (extensionFolder: string): string =>
+  join(extensionFolder, 'dist', 'engines');
 
 export const carriedEnginesOf = (extensionFolder: string): Engines => {
-  const engines = join(extensionFolder, 'dist', 'engines');
+  const engines = engineFolderOf(extensionFolder);
   return {
     'callmap-ts': {
       program: process.execPath,
@@ -31,6 +34,9 @@ export interface EngineReview {
   readonly input: ReviewInput;
   readonly notes: readonly string[];
 }
+
+export const endOf = (code: number | null, signal: NodeJS.Signals | null): string =>
+  signal === null ? `exit code ${String(code)}` : `signal ${signal}`;
 
 const linesOf = (text: string): readonly string[] =>
   text.split('\n').filter((line) => line.trim() !== '');
@@ -52,8 +58,7 @@ export const engineReviewOf = (
     child.on('close', (code, signal) => {
       const messages = Buffer.concat(stderr).toString('utf8');
       if (code !== 0) {
-        const end = signal === null ? `exit code ${String(code)}` : `signal ${signal}`;
-        reject(new Error(messages.trim() || `${program} stopped with ${end}`));
+        reject(new Error(messages.trim() || `${program} stopped with ${endOf(code, signal)}`));
         return;
       }
       try {
