@@ -9,17 +9,26 @@ import { buildCallmapGo } from './build-callmap-go.ts';
 const PACKAGE = import.meta.dirname;
 const DIST = join(PACKAGE, 'dist');
 const ENGINES = join(DIST, 'engines');
-const CALLMAP_TS_MANIFEST = createRequire(import.meta.url).resolve('callmap-ts/package.json');
-const TYPESCRIPT_MANIFEST = createRequire(CALLMAP_TS_MANIFEST).resolve('typescript/package.json');
+const { resolve } = createRequire(import.meta.url);
+const CALLMAP_TS_MANIFEST = resolve('callmap-ts/package.json');
+const PLAY_TS_MANIFEST = resolve('@callmap/play-ts/package.json');
 
-const carryCallmapTs = (): void => {
-  const carried = join(ENGINES, 'callmap-ts');
+const typescriptOf = (manifest: string): string =>
+  dirname(createRequire(manifest).resolve('typescript/package.json'));
+
+const carryBuildOf = (manifest: string, name: string): void => {
+  const carried = join(ENGINES, name);
   mkdirSync(carried, { recursive: true });
-  copyFileSync(CALLMAP_TS_MANIFEST, join(carried, 'package.json'));
-  cpSync(join(dirname(CALLMAP_TS_MANIFEST), 'dist'), join(carried, 'dist'), { recursive: true });
-  cpSync(dirname(TYPESCRIPT_MANIFEST), join(carried, 'node_modules', 'typescript'), {
-    recursive: true,
-  });
+  copyFileSync(manifest, join(carried, 'package.json'));
+  cpSync(join(dirname(manifest), 'dist'), join(carried, 'dist'), { recursive: true });
+};
+
+/** `callmap-ts` and `play-ts` both find it above their folders, so the `.vsix` holds one copy. */
+const carryTypescript = (): void => {
+  const typescript = typescriptOf(CALLMAP_TS_MANIFEST);
+  if (typescript !== typescriptOf(PLAY_TS_MANIFEST))
+    throw new Error('callmap-ts and play-ts need the same version of typescript');
+  cpSync(typescript, join(ENGINES, 'node_modules', 'typescript'), { recursive: true });
 };
 
 const carryCallmapGo = (): void => {
@@ -37,6 +46,8 @@ await build({
   output: { file: join(DIST, 'extension.cjs'), format: 'cjs' },
 });
 writeFileSync(join(DIST, PAGE_TEMPLATE_FILE), await pageTemplate());
-carryCallmapTs();
+carryBuildOf(CALLMAP_TS_MANIFEST, 'callmap-ts');
+carryBuildOf(PLAY_TS_MANIFEST, 'play-ts');
+carryTypescript();
 carryCallmapGo();
 copyFileSync(join(PACKAGE, '..', 'LICENSE'), join(PACKAGE, 'LICENSE'));

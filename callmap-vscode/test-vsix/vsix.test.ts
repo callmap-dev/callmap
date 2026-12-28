@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pageOfTemplate, reviewInputOfPage } from '@callmap/review-input';
@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { conformanceRepo } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 import { carriedEnginesOf, engineReviewOf } from '../src/engine.ts';
+import { carriedPlayEnginesOf, startPlayEngine } from '../src/play-engine.ts';
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const VSIX = join(REPO_ROOT, 'callmap-vscode', 'out', 'callmap-linux-x64.vsix');
@@ -58,5 +59,35 @@ describe('the .vsix', () => {
     expect(input.branch.flatMap(({ functions }) => functions).length).toBeGreaterThan(0);
     const template = templateWithContentPolicy(fileOf('dist/page-template.html'), 'dGVzdA');
     expect(reviewInputOfPage(pageOfTemplate(template, input))).toEqual(input);
+  });
+
+  it('carries the play engine, which starts and reads its settings', async () => {
+    const engine = carriedPlayEnginesOf(extension)['callmap-ts'];
+    if (engine === undefined) throw new Error('no play engine');
+    const repo = conformanceRepo('typescript/review');
+    const problem = await new Promise<string>((resolve) => {
+      startPlayEngine(
+        engine,
+        {
+          kind: 'start',
+          repo,
+          base: 'main',
+          work: tempDir('callmap-vsix-play-'),
+          packageFolder: '',
+          environment: {},
+          allowedAddresses: [],
+          acceptsNoGuard: true,
+        },
+        { onMessage: () => undefined, onLog: () => undefined, onEnd: resolve },
+      );
+    });
+    expect(problem).toContain('There is no Jest in');
+  });
+
+  it('holds one copy of typescript for callmap-ts and the play engine', () => {
+    const copies = readdirSync(extension, { recursive: true, encoding: 'utf8' }).filter((path) =>
+      path.endsWith('node_modules/typescript/package.json'),
+    );
+    expect(copies).toEqual(['dist/engines/node_modules/typescript/package.json']);
   });
 });

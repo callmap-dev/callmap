@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type * as vscode from 'vscode';
 
 type Listener<T> = (event: T) => unknown;
@@ -72,6 +73,9 @@ export class Range {
 
 export interface FakeUri {
   readonly fsPath: string;
+  readonly scheme?: string;
+  readonly path?: string;
+  readonly query?: string;
 }
 
 export const Uri = {
@@ -79,6 +83,7 @@ export const Uri = {
   joinPath: ({ fsPath }: FakeUri, ...parts: readonly string[]): FakeUri => ({
     fsPath: [fsPath, ...parts].join('/'),
   }),
+  from: (parts: Pick<FakeUri, 'scheme' | 'path' | 'query'>): FakeUri => ({ fsPath: '', ...parts }),
 };
 
 export interface FakePanel {
@@ -106,15 +111,49 @@ interface TreeOptions {
   readonly treeDataProvider: vscode.TreeDataProvider<unknown>;
 }
 
+export interface FakeView {
+  readonly tree: vscode.TreeDataProvider<unknown>;
+  message: string;
+}
+
+export interface FakeChannel {
+  text: string;
+  shown: number;
+}
+
+export interface OpenedDiff {
+  readonly title: string;
+  readonly old: string;
+  readonly new: string;
+  readonly paths: readonly string[];
+}
+
+interface Manifest {
+  readonly contributes: {
+    readonly configuration: {
+      readonly properties: Readonly<Record<string, { readonly default: unknown }>>;
+    };
+  };
+}
+
+const { contributes } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as Manifest;
+
 const freshEditor = () => ({
   panels: [] as FakePanel[],
   openedFiles: [] as OpenedFile[],
   errors: [] as string[],
   information: [] as string[],
-  notes: '',
-  notesShown: 0,
-  message: '',
-  tree: undefined as vscode.TreeDataProvider<unknown> | undefined,
+  channels: new Map<string, FakeChannel>(),
+  views: new Map<string, FakeView>(),
+  diffs: [] as OpenedDiff[],
+  contexts: new Map<string, unknown>(),
+  settings: {} as Readonly<Record<string, unknown>>,
+  quickPicks: [] as (readonly string[])[],
+  /** What the person picks in the next quick pick. With no text, the person closes it. */
+  pick: undefined as string | undefined,
+  documentProviders: new Map<string, vscode.TextDocumentContentProvider>(),
   commands: new Map<string, (...args: readonly unknown[]) => unknown>(),
   folders: [] as readonly string[],
   visible: false,
@@ -126,6 +165,18 @@ export const editor = freshEditor();
 
 export const resetEditor = (...folders: readonly string[]): void => {
   Object.assign(editor, freshEditor(), { folders });
+};
+
+export const viewOf = (id: string): FakeView => {
+  const view = editor.views.get(id);
+  if (view === undefined) throw new Error(`no view ${id}`);
+  return view;
+};
+
+export const channelOf = (name: string): FakeChannel => {
+  const channel = editor.channels.get(name);
+  if (channel === undefined) throw new Error(`no output channel ${name}`);
+  return channel;
 };
 
 export const showView = (): void => {
@@ -177,23 +228,34 @@ const createWebviewPanel = (
 
 export const window = {
   createWebviewPanel,
-  createOutputChannel: () => ({
-    replace: (text: string) => {
-      editor.notes = text;
-    },
-    show: () => {
-      editor.notesShown += 1;
-    },
-    dispose: () => undefined,
-  }),
-  createTreeView: (_id: string, { treeDataProvider }: TreeOptions) => {
-    editor.tree = treeDataProvider;
+  createOutputChannel: (name: string) => {
+    const channel: FakeChannel = { text: '', shown: 0 };
+    editor.channels.set(name, channel);
+    return {
+      append: (text: string) => {
+        channel.text += text;
+      },
+      replace: (text: string) => {
+        channel.text = text;
+      },
+      clear: () => {
+        channel.text = '';
+      },
+      show: () => {
+        channel.shown += 1;
+      },
+      dispose: () => undefined,
+    };
+  },
+  createTreeView: (id: string, { treeDataProvider }: TreeOptions) => {
+    const view: FakeView = { tree: treeDataProvider, message: '' };
+    editor.views.set(id, view);
     return {
       get visible() {
         return editor.visible;
       },
       set message(message: string) {
-        editor.message = message;
+        view.message = message;
       },
       onDidChangeVisibility: editor.visibility.event,
       dispose: () => undefined,
@@ -206,6 +268,10 @@ export const window = {
   showInformationMessage: (message: string) => {
     editor.information.push(message);
     return Promise.resolve(undefined);
+  },
+  showQuickPick: (items: readonly { readonly label: string }[]) => {
+    editor.quickPicks.push(items.map(({ label }) => label));
+    return Promise.resolve(items.find(({ label }) => label === editor.pick));
   },
   showWorkspaceFolderPick: () => Promise.resolve(undefined),
   showTextDocument: (
@@ -222,11 +288,53 @@ export const workspace = {
   get workspaceFolders() {
     return editor.folders.map((folder) => ({ uri: Uri.file(folder) }));
   },
+  getConfiguration: (section: string) => ({
+    get: (name: string) => {
+      const key = `${section}.${name}`;
+      return key in editor.settings
+        ? editor.settings[key]
+        : contributes.configuration.properties[key]?.default;
+    },
+  }),
+  registerTextDocumentContentProvider: (
+    scheme: string,
+    provider: vscode.TextDocumentContentProvider,
+  ) => {
+    editor.documentProviders.set(scheme, provider);
+    return { dispose: () => editor.documentProviders.delete(scheme) };
+  },
+};
+
+const NEVER: vscode.CancellationToken = {
+  isCancellationRequested: false,
+  onCancellationRequested: () => ({ dispose: () => undefined }),
+};
+
+const documentTextOf = async (uri: FakeUri): Promise<string> => {
+  const provider = editor.documentProviders.get(uri.scheme ?? '');
+  const text = await provider?.provideTextDocumentContent(uri as vscode.Uri, NEVER);
+  if (typeof text !== 'string') throw new Error(`no document ${uri.path ?? ''}`);
+  return text;
+};
+
+const openDiff = async (left: FakeUri, right: FakeUri, title: string): Promise<void> => {
+  editor.diffs.push({
+    title,
+    old: await documentTextOf(left),
+    new: await documentTextOf(right),
+    paths: [left.path ?? '', right.path ?? ''],
+  });
 };
 
 export const commands = {
   registerCommand: (name: string, handler: (...args: readonly unknown[]) => unknown) => {
     editor.commands.set(name, handler);
     return { dispose: () => editor.commands.delete(name) };
+  },
+  executeCommand: async (name: string, ...args: readonly unknown[]): Promise<void> => {
+    if (name === 'setContext') editor.contexts.set(String(args[0]), args[1]);
+    else if (name === 'vscode.diff')
+      await openDiff(...(args as [left: FakeUri, right: FakeUri, title: string]));
+    else throw new Error(`no command ${name}`);
   },
 };
