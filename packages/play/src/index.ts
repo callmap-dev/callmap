@@ -1,3 +1,14 @@
+export type { ChangedCheck } from './changed-checks.ts';
+export { comparisonOf, comparisonWithoutNoiseOf, hasDifference } from './compare.ts';
+export type {
+  ComparedRecordings,
+  ComparedStep,
+  Comparison,
+  StepMark,
+  VersionRecordings,
+} from './compare.ts';
+export type { Difference } from './differences.ts';
+export { engineMessageOfLine } from './engine-message.ts';
 export { lineOfMessage } from './messages.ts';
 export type {
   CodeVersion,

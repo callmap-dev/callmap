@@ -1,6 +1,9 @@
 import type { FunctionId } from '@callmap/graph-document';
 
-/** A value of a run as JSON. A field with the name `$type` names what JSON cannot hold, such as a class or a Date. */
+/**
+ * A value of a run as JSON. A field with the name `$type` names what JSON cannot hold, such as a class or a Date.
+ * A field with the name `$cut` tells what the recording left out of a large value.
+ */
 export type Shown =
   null | boolean | number | string | readonly Shown[] | { readonly [field: string]: Shown };
 
@@ -43,4 +46,6 @@ export interface Recording {
   readonly refusedAddresses: readonly string[];
   /** The time of the start of the run, in milliseconds. */
   readonly playedAt: number;
+  /** Why a broken scenario stopped. Only a broken scenario has it. */
+  readonly problem?: string;
 }
