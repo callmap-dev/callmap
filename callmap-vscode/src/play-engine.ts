@@ -13,7 +13,7 @@ import type {
 } from '@callmap/play';
 import { AS_NODE, endOf, engineFolderOf } from './engine.ts';
 import type { Engine } from './engine.ts';
-import { jestFoldersOf } from './play-folders.ts';
+import { testFoldersOf } from './play-folders.ts';
 
 export interface PlayEngine extends Engine {
   /** The folders whose tests the engine can run, from the root of the repo. */
@@ -28,7 +28,7 @@ export const carriedPlayEnginesOf = (extensionFolder: string): PlayEngines => ({
     program: process.execPath,
     args: [join(engineFolderOf(extensionFolder), 'play-ts', 'dist', 'cli.js')],
     env: AS_NODE,
-    foldersOf: jestFoldersOf,
+    foldersOf: testFoldersOf,
   },
 });
 

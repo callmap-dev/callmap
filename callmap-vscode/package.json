@@ -156,13 +156,13 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "markdownDescription": "The folder with the test setup, from the root of the repo, such as `apps/api`. Write `.` for the root. When it is empty, Callmap takes the folder above the changed files that has a `package.json` and Jest, and asks when there is more than one."
+          "markdownDescription": "The folder with the test setup, from the root of the repo, such as `apps/api`. Write `.` for the root. When it is empty, Callmap takes the folder above the changed files that has a `package.json` and Jest or Vitest, and asks when there is more than one."
         },
         "callmap.play.testConfig": {
           "type": "string",
           "default": "",
           "scope": "resource",
-          "markdownDescription": "The Jest config that the tests use, from the folder of `#callmap.play.packageFolder#`. When it is empty, Jest finds its own config."
+          "markdownDescription": "The Jest or Vitest config that the tests use, from the folder of `#callmap.play.packageFolder#`. When it is empty, the test tool finds its own config."
         },
         "callmap.play.environment": {
           "type": "object",

@@ -41,7 +41,7 @@ interface PlayedLanguage {
 const RUNNING = 'callmap.testsRun';
 const NO_ENGINE = 'The branch changed no file of a language that has a play engine.';
 const NO_PACKAGE =
-  'No folder above a changed file has a package.json and Jest. Name the folder in the setting callmap.play.packageFolder.';
+  'No folder above a changed file has a package.json and Jest or Vitest. Name the folder in the setting callmap.play.packageFolder.';
 const ROOT_LABEL = 'The root of the repo';
 
 const playedLanguageOf = (

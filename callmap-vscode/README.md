@@ -1,6 +1,6 @@
 # Callmap for VS Code
 
-Callmap is a call graph reader for an engineer who still reads code. This extension shows the review of a branch in VS Code, for TypeScript, JavaScript and Go. For a repo with Jest tests, it also shows what the branch does with real values.
+Callmap is a call graph reader for an engineer who still reads code. This extension shows the review of a branch in VS Code, for TypeScript, JavaScript and Go. For a repo with Jest or Vitest tests, it also shows what the branch does with real values.
 
 ## Install
 
@@ -34,7 +34,7 @@ The extension does not run in a workspace that you do not trust, because a revie
 
 ## See what the branch does
 
-Press "Run the tests" in the view "Scenarios". Callmap runs each Jest test on the old code, which is the base of the review, and on the new code, which is on your disk. It never runs a test before you press the button.
+Press "Run the tests" in the view "Scenarios". Callmap runs each Jest or Vitest test on the old code, which is the base of the review, and on the new code, which is on your disk. It never runs a test before you press the button.
 
 - Each test is a scenario. "Something differs" holds the scenarios with another value or another outcome. "Only the calls differ" holds those that call other functions and give the same values. "Runs changed code" holds those that run a changed function and give no difference. "Other" holds the rest.
 - Open a scenario to see its steps, one for each call. A step shows its result, and a mark when it differs or when only one version has it. The path to the first difference is open.
@@ -49,7 +49,7 @@ The tests run behind a guard. They cannot write to your repo, and they reach onl
 | Setting                         | What it does                                                                                                                         |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `callmap.play.packageFolder`    | The folder with the test setup, such as `apps/api`, or `.` for the root. When it is empty, Callmap finds the folder, and asks when there is more than one. |
-| `callmap.play.testConfig`       | The Jest config, from that folder. When it is empty, Jest finds its own.                                                             |
+| `callmap.play.testConfig`       | The Jest or Vitest config, from that folder. When it is empty, the tool finds its own.                                                             |
 | `callmap.play.environment`      | The environment variables of the tests. An address of this machine in a value is allowed.                                            |
 | `callmap.play.allowedAddresses` | More addresses that the tests can reach, such as `127.0.0.1:6379`.                                                                    |
 | `callmap.play.acceptNoGuard`    | Runs the tests with no guard when the system cannot give one. Then the code of the repo can change your files and reach every address. Only your user settings can turn it on. |

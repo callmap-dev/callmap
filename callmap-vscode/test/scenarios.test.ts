@@ -20,7 +20,7 @@ import { commitFile, conformanceRepo, git } from '../../test/fixture-repo.ts';
 import { tempDir } from '../../test/temp-dir.ts';
 import { startCallmap } from '../src/callmap.ts';
 import type { Engines } from '../src/engine.ts';
-import { jestFoldersOf } from '../src/play-folders.ts';
+import { testFoldersOf } from '../src/play-folders.ts';
 import { channelOf, editor, resetEditor, run, showView, ThemeIcon, viewOf } from './fake-vscode.ts';
 import { ANSWERS, PID, RECEIVED, SAID, TEST_PID } from './play-engine-files.ts';
 import type { Answers } from './play-engine-files.ts';
@@ -72,7 +72,7 @@ const openEditorAt = (folder: string, settings: Readonly<Record<string, unknown>
         program: process.execPath,
         args: [FAKE_ENGINE, engineFolder],
         env: {},
-        foldersOf: jestFoldersOf,
+        foldersOf: testFoldersOf,
       },
     },
     storageFolder: storage,
@@ -367,7 +367,7 @@ describe('the folder of the tests', () => {
   const addPackage = (folder: string, dependency: string): void => {
     mkdirSync(join(repo, folder, 'node_modules', dependency), { recursive: true });
     writeFileSync(join(repo, folder, 'package.json'), '{}');
-    writeFileSync(join(repo, folder, 'node_modules', dependency, 'index.js'), '');
+    writeFileSync(join(repo, folder, 'node_modules', dependency, 'package.json'), '{}');
   };
 
   beforeEach(() => {
@@ -376,16 +376,16 @@ describe('the folder of the tests', () => {
     editor.settings = {};
   });
 
-  it('is the only folder above a changed file that has a package and Jest', async () => {
-    addPackage('src', 'jest');
-    addPackage('', 'vitest');
+  it.each(['jest', 'vitest'])('is the only folder above a changed file with %s', async (tool) => {
+    addPackage('src', tool);
+    addPackage('', 'mocha');
     await startTests();
     expect(received()[0]).toMatchObject({ packageFolder: 'src' });
     expect(editor.quickPicks).toEqual([]);
   });
 
-  it('is what the user picks when more than one folder has Jest', async () => {
-    addPackage('src', 'jest');
+  it('is what the user picks when more than one folder has a test tool', async () => {
+    addPackage('src', 'vitest');
     addPackage('', 'jest');
     editor.pick = 'The root of the repo';
     await startTests();
@@ -403,7 +403,7 @@ describe('the folder of the tests', () => {
     expect(editor.contexts.get('callmap.testsRun')).toBe(false);
   });
 
-  it('is a problem to show when no folder has Jest', async () => {
+  it('is a problem to show when no folder has Jest or Vitest', async () => {
     await run('callmap.runTests');
     expect(message()).toContain('callmap.play.packageFolder');
     expect(hasEngineStarted()).toBe(false);
@@ -783,7 +783,7 @@ describe('an engine that fails', () => {
     const callmap = startCallmap({
       engines,
       playEngines: {
-        'callmap-ts': { program: '/no/such/engine', args: [], env: {}, foldersOf: jestFoldersOf },
+        'callmap-ts': { program: '/no/such/engine', args: [], env: {}, foldersOf: testFoldersOf },
       },
       storageFolder: storage,
       pageTemplate: () => template,
