@@ -17,7 +17,7 @@ const sourcesOf = (path: string): readonly string[] =>
   /\.[cm]?js$/.test(path) ? [path.replace(/js$/, 'ts'), path.replace(/js$/, 'tsx')] : [];
 
 export const importResolver =
-  (repo: string, { pathsOf }: TestTool): ResolveImport =>
+  (repo: string, { pathsOf }: Pick<TestTool, 'pathsOf'>): ResolveImport =>
   (view, from, name) => {
     const starts = name.startsWith('.')
       ? [join(dirname(from), name)]

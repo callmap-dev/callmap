@@ -308,6 +308,7 @@ describe('the tests', () => {
       'callmap.play.testConfig': 'jest.unit.js',
       'callmap.play.environment': { DATABASE_URL: 'postgres://localhost/test' },
       'callmap.play.allowedAddresses': ['127.0.0.1:6379'],
+      'callmap.play.runAllTests': true,
       'callmap.play.acceptNoGuard': true,
     });
     commitFile(repo, 'src/late.ts', 'export const late = (): number => 1;\n');
@@ -323,6 +324,7 @@ describe('the tests', () => {
       testConfig: 'jest.unit.js',
       environment: { DATABASE_URL: 'postgres://localhost/test' },
       allowedAddresses: ['127.0.0.1:6379'],
+      runsAllTests: true,
       acceptsNoGuard: true,
     });
     expect(work.startsWith(storage)).toBe(true);
@@ -335,6 +337,7 @@ describe('the tests', () => {
       packageFolder: '',
       environment: {},
       allowedAddresses: [],
+      runsAllTests: false,
       acceptsNoGuard: false,
     });
     expect(received()[0]).not.toHaveProperty('testConfig');
@@ -343,6 +346,7 @@ describe('the tests', () => {
   it.each([
     ['callmap.play.environment', { PORT: 1 }, 'callmap.play.environment is not an object'],
     ['callmap.play.allowedAddresses', 'all', 'callmap.play.allowedAddresses is not a list'],
+    ['callmap.play.runAllTests', 1, 'callmap.play.runAllTests is not true or false'],
     ['callmap.play.acceptNoGuard', 'yes', 'callmap.play.acceptNoGuard is not true or false'],
     ['callmap.play.packageFolder', '../other', '../other is not a file of the repo'],
   ])('do not start with a wrong value of %s', async (name, value, problem) => {
@@ -796,6 +800,29 @@ describe('an engine that fails', () => {
     await untilShown(() => {
       expect(editor.errors).toEqual(['spawn /no/such/engine ENOENT']);
     });
+  });
+});
+
+describe('a run with test files that stop', () => {
+  it('counts those of the new code, because the old code cannot have a new feature', async () => {
+    await startTests();
+    say(
+      ran('new', scenarioOf('adds')),
+      ...(['old', 'new'] as const).map((version) => ({
+        ...ran(version),
+        problem: 'Error: no such module',
+      })),
+      stateOf('ready'),
+    );
+    await untilMessage(
+      'Something differs in 0 of 1 scenario. 1 test file did not run to the end, and the output "Callmap: tests" tells why.',
+    );
+  });
+
+  it('shows the last note when there is no scenario', async () => {
+    await startTests();
+    say({ kind: 'note', text: '2 test files reach no changed file.' }, stateOf('ready', 0, 0));
+    await untilMessage('The tests gave no scenario. 2 test files reach no changed file.');
   });
 });
 

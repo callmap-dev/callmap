@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, relative } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import type { CodeVersion, Recording, Scenario } from '@callmap/play';
 import {
@@ -52,6 +53,10 @@ export interface CodeRunRequest {
 const LIMIT_MS = 120_000;
 const SHOWN_OUTPUT = 1500;
 
+/** Vite and Vitest print these lines before the error, and they hide it. */
+const LINES_BEFORE_THE_ERROR =
+  /^(Sourcemap for ".*" points to missing source files|(include|exclude): .*)\n?/gm;
+
 const readRecording = (path: string): Recording =>
   JSON.parse(gunzipSync(readFileSync(path)).toString('utf8')) as Recording;
 
@@ -61,6 +66,18 @@ const linesOf = (path: string): readonly string[] =>
         .split('\n')
         .filter((line) => line !== '')
     : [];
+
+const outputOf = (errors: string, output: string): string =>
+  stripVTControlCharacters(`${errors}\n${output}`)
+    .replace(LINES_BEFORE_THE_ERROR, '')
+    .trim()
+    .slice(0, SHOWN_OUTPUT);
+
+const refusedAddressesIn = (folder: string): string => {
+  const addresses = [...new Set(linesOf(join(folder, REFUSED_ADDRESSES_FILE)))];
+  if (addresses.length === 0) return '';
+  return `The guard refused ${addresses.join(', ')}, because the settings do not allow it.\n`;
+};
 
 /** The test tool can try a test again when it fails, and then the last try counts. */
 const scenariosIn = (folder: string): readonly Scenario[] => [
@@ -120,7 +137,7 @@ export const openCodeRun = ({
         ? `It took more than ${LIMIT_MS / 1000} seconds.`
         : existsSync(join(runFolder, FINISHED_FILE))
           ? undefined
-          : `${errors}\n${output}`.trim().slice(0, SHOWN_OUTPUT);
+          : `${refusedAddressesIn(runFolder)}${outputOf(errors, output)}`;
       return read(runFolder, problem);
     } finally {
       rmSync(runFolder, { recursive: true, force: true });

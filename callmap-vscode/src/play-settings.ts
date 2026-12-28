@@ -7,7 +7,7 @@ const SECTION = 'callmap.play';
 
 export type PlaySettings = Pick<
   StartMessage,
-  'testConfig' | 'environment' | 'allowedAddresses' | 'acceptsNoGuard'
+  'testConfig' | 'environment' | 'allowedAddresses' | 'runsAllTests' | 'acceptsNoGuard'
 > & {
   /** It is absent when the user names no folder, and empty for the root. */
   readonly packageFolder?: string;
@@ -48,6 +48,7 @@ export const playSettingsOf = (folder: string, root: string): PlaySettings => {
     ...(testConfig === '' ? {} : { testConfig }),
     environment: valueOf('environment', 'an object with texts', isTextByName),
     allowedAddresses: valueOf('allowedAddresses', 'a list of texts', isTextList),
+    runsAllTests: valueOf('runAllTests', 'true or false', isFlag),
     acceptsNoGuard: valueOf('acceptNoGuard', 'true or false', isFlag),
   };
 };

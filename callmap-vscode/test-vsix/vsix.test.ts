@@ -82,6 +82,7 @@ describe('the .vsix', () => {
             packageFolder: '',
             environment: {},
             allowedAddresses: [],
+            runsAllTests: false,
             acceptsNoGuard: false,
           },
           {

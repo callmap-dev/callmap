@@ -7,6 +7,9 @@ export interface Manifest {
   readonly scripts?: Readonly<Record<string, string>>;
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
+  readonly main?: string;
+  readonly module?: string;
   readonly exports?: Readonly<Record<string, unknown>>;
 }
 

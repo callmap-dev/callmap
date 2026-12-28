@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { EngineProblem } from './engine-problem.ts';
@@ -32,6 +32,14 @@ const fieldsOf = (listing: Buffer): readonly string[] =>
     .toString('utf8')
     .split('\0')
     .filter((field) => field !== '');
+
+/** Git ignores each of the paths. They need not be there. */
+export const areIgnored = (repo: string, paths: readonly string[]): boolean => {
+  const { stdout } = spawnSync('git', ['-C', repo, 'check-ignore', '-z', '--stdin'], {
+    input: paths.map((path) => `${path}\0`).join(''),
+  });
+  return fieldsOf(stdout).length === paths.length;
+};
 
 interface ChangedFile {
   readonly path: string;

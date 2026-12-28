@@ -52,6 +52,7 @@ The tests run behind a guard. They cannot write to your repo, and they reach onl
 | `callmap.play.testConfig`       | The Jest or Vitest config, from that folder. When it is empty, the tool finds its own.                                                             |
 | `callmap.play.environment`      | The environment variables of the tests. An address of this machine in a value is allowed.                                            |
 | `callmap.play.allowedAddresses` | More addresses that the tests can reach, such as `127.0.0.1:6379`.                                                                    |
+| `callmap.play.runAllTests`      | Runs each test file. When it is off, only the test files that reach a changed file run. |
 | `callmap.play.acceptNoGuard`    | Runs the tests with no guard when the system cannot give one. Then the code of the repo can change your files and reach every address. Only your user settings can turn it on. |
 
 ## License

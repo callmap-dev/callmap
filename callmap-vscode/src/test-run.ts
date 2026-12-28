@@ -34,6 +34,8 @@ export interface RunState {
   readonly testFiles: StateMessage['testFiles'];
   readonly problem?: string;
   readonly scenarios: readonly ScenarioResult[];
+  /** The test files that did not run to their end on the new code. */
+  readonly stoppedFiles: number;
   readonly notes: readonly string[];
 }
 
@@ -93,6 +95,7 @@ export const testRunOf = ({
   let testFiles: StateMessage['testFiles'] = { done: 0, all: 0 };
   let problem: string | undefined;
   let comparing = 0;
+  let stoppedFiles = 0;
   let finish = (): void => undefined;
   const finished = new Promise<void>((resolve) => {
     finish = resolve;
@@ -164,7 +167,8 @@ export const testRunOf = ({
     onChange();
   };
 
-  const add = ({ version, scenarios }: ScenariosMessage): void => {
+  const add = ({ version, scenarios, problem: stop }: ScenariosMessage): void => {
+    if (version === 'new' && stop !== undefined) stoppedFiles += 1;
     for (const scenario of scenarios) {
       const known: ScenarioResult = results.get(scenario.id) ?? {
         id: scenario.id,
@@ -217,6 +221,7 @@ export const testRunOf = ({
       testFiles,
       ...(problem === undefined ? {} : { problem }),
       scenarios: [...results.values()],
+      stoppedFiles,
       notes,
     }),
     plainStepsOf: (result) => {

@@ -139,6 +139,7 @@ export const startMessageFor = (
   packageFolder: '',
   environment: {},
   allowedAddresses: [],
+  runsAllTests: true,
   acceptsNoGuard: false,
   ...options,
 });

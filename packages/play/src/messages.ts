@@ -32,6 +32,8 @@ export interface StartMessage {
   readonly environment: Readonly<Record<string, string>>;
   /** More addresses that the tests can reach, such as `127.0.0.1:6379`. */
   readonly allowedAddresses: readonly string[];
+  /** Also runs the test files that reach no changed file. */
+  readonly runsAllTests: boolean;
   /** Runs the tests with no guard when the system cannot give one. */
   readonly acceptsNoGuard: boolean;
 }
@@ -68,6 +70,8 @@ export interface ScenariosMessage {
   readonly version: CodeVersion;
   readonly file: string;
   readonly scenarios: readonly Scenario[];
+  /** Why the file did not run to its end. */
+  readonly problem?: string;
 }
 
 /** A fact that limits what the user sees, such as a test file that gave no recording. */

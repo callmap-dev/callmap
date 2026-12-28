@@ -100,6 +100,7 @@ const MESSAGES: Readonly<Record<EngineToHostMessage['kind'], Read>> = {
         functions: isListOf(isText),
       }),
     ),
+    problem: orAbsent(isText),
   }),
   note: hasFields({ text: isText }),
   recording: hasFields({

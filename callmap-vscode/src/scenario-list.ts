@@ -26,8 +26,8 @@ export interface ScenarioList extends Disposable {
 const countText = (count: number, one: string, more: string): string =>
   count === 1 ? `1 ${one}` : `${String(count)} ${more}`;
 
-const comparisonTextOf = ({ phase, scenarios }: RunState): string => {
-  if (scenarios.length === 0) return 'The tests gave no scenario.';
+const comparisonTextOf = ({ phase, scenarios, stoppedFiles, notes }: RunState): string => {
+  if (scenarios.length === 0) return ['The tests gave no scenario.', ...notes.slice(-1)].join(' ');
   const countOf = (...kinds: readonly string[]): number =>
     scenarios.filter(({ comparison }) => kinds.includes(comparison.kind)).length;
   const both = scenarios.filter(({ old, new: next }) => old !== undefined && next !== undefined);
@@ -40,6 +40,11 @@ const comparisonTextOf = ({ phase, scenarios }: RunState): string => {
     ...(problems === 0
       ? []
       : [`${countText(problems, 'scenario has', 'scenarios have')} no comparison.`]),
+    ...(stoppedFiles === 0
+      ? []
+      : [
+          `${countText(stoppedFiles, 'test file', 'test files')} did not run to the end, and the output "Callmap: tests" tells why.`,
+        ]),
   ].join(' ');
 };
 

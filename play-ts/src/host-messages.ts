@@ -20,6 +20,7 @@ const isStartMessage = (fields: Fields): boolean =>
   Object.values(fields['environment']).every(isString) &&
   Array.isArray(fields['allowedAddresses']) &&
   fields['allowedAddresses'].every(isString) &&
+  typeof fields['runsAllTests'] === 'boolean' &&
   typeof fields['acceptsNoGuard'] === 'boolean';
 
 const isRequest = (fields: Fields): boolean =>

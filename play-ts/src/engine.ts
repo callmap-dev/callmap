@@ -1,6 +1,6 @@
 import { mkdirSync, realpathSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type {
   CodeVersion,
   EngineToHostMessage,
@@ -17,17 +17,18 @@ import type { Guard } from './guard.ts';
 import { isInside } from './inside.ts';
 import { missingImportFinder } from './missing-imports.ts';
 import { importResolver } from './module-resolution.ts';
-import { textsAt, writeLayer } from './old-code.ts';
+import { areIgnored, textsAt, writeLayer } from './old-code.ts';
 import { oldTextsWithNewTests, testOfSnapshot } from './old-tests.ts';
 import { readTestTool } from './read-test-tool.ts';
 import { AS_ON_THE_DISK, viewOf } from './repo-view.ts';
 import type { Texts } from './repo-view.ts';
 import { isTestByName, reviewedFilesOf } from './reviewed-files.ts';
-import { inOrderOfDistance } from './test-order.ts';
+import { testOrderOf } from './test-order.ts';
 import type { TestTool } from './test-tool.ts';
 import { turnsOf } from './turns.ts';
 import type { Turns } from './turns.ts';
 import { userNodeIn } from './user-node.ts';
+import { workspacePackagesOf } from './workspace-packages.ts';
 
 export interface Engine {
   /** Reads the code and records each test. It ends when each test ran. */
@@ -49,6 +50,12 @@ interface Folders {
 }
 
 const MOST_WORKERS = 4;
+const MOST_FILES_WITH_ONE_PROBLEM = 5;
+
+const withoutStack = (problem: string): string => problem.replace(/\n\s+at [^]*$/, '');
+
+const countOfFiles = (count: number): string =>
+  count === 1 ? '1 test file' : `${count} test files`;
 
 const realFolder = (path: string): string => {
   try {
@@ -82,7 +89,7 @@ export const engineOf = (
   const codes = new Map<CodeVersion, RecordedCode>();
   let guard: Guard | undefined;
   let turns: Turns = turnsOf(1);
-  let toolName: TestTool['name'] | undefined;
+  const problems: string[] = [];
 
   const note = (text: string): void => {
     send({ kind: 'note', text });
@@ -129,6 +136,11 @@ export const engineOf = (
     return testFiles;
   };
 
+  const noteWhenEmpty = (tool: TestTool, testFiles: readonly string[]): void => {
+    if (testFiles.length === 0)
+      note(`${tool.name} finds no test in ${message.packageFolder || 'the repo'}.`);
+  };
+
   const read = async (): Promise<readonly string[]> => {
     const folders = foldersOf(message);
     const { repo, work } = folders;
@@ -139,7 +151,6 @@ export const engineOf = (
       opened,
       note,
     );
-    toolName = tool.name;
     const shared = { repo, work, guard: opened, tool };
     const newTestFiles = await addCode(
       openCodeRun({
@@ -149,9 +160,19 @@ export const engineOf = (
         reviewedFiles: reviewedFilesOf(repo, AS_ON_THE_DISK),
       }),
     );
-    if (opened.problem !== undefined) return newTestFiles;
+    if (opened.problem !== undefined) {
+      noteWhenEmpty(tool, newTestFiles);
+      return newTestFiles;
+    }
 
-    const old = textsAt(repo, message.base);
+    const changed = textsAt(repo, message.base);
+    const packages = workspacePackagesOf(repo, changed.keys(), (paths) => areIgnored(repo, paths));
+    // Both versions load the same built files, and those need the manifest that they were built with.
+    const old: Texts = new Map(
+      [...changed].filter(
+        ([path]) => basename(path) !== 'package.json' || !packages.isBuilt(dirname(path)),
+      ),
+    );
     const texts = oldTexts(folders, tool, newTestFiles, old);
     const oldTestFiles = await addCode(
       openCodeRun({
@@ -161,30 +182,59 @@ export const engineOf = (
         reviewedFiles: reviewedFilesOf(repo, texts),
       }),
     );
-    return inOrderOfDistance(
-      [...new Set([...newTestFiles, ...oldTestFiles])],
-      new Set(old.keys()),
-      [viewOf(repo, AS_ON_THE_DISK), viewOf(repo, texts)],
-      importResolver(repo, tool),
+    const tests = [...new Set([...newTestFiles, ...oldTestFiles])];
+    noteWhenEmpty(tool, tests);
+    const { near, far, builtPackages } = testOrderOf({
+      tests,
+      setupFiles: tool.setupFiles,
+      changed: changed.keys(),
+      views: [viewOf(repo, AS_ON_THE_DISK), viewOf(repo, texts)],
+      resolve: importResolver(repo, tool),
+      packages,
+    });
+    if (builtPackages.length > 0)
+      note(
+        `The tests load ${builtPackages.join(', ')} from built files, and both versions of the code use the same ones. So the changes there show no difference in these tests.`,
+      );
+    if (message.runsAllTests) return [...near, ...far];
+    if (far.length > 0)
+      note(
+        `${countOfFiles(far.length)} ${far.length === 1 ? 'reaches' : 'reach'} no changed file through the imports, so Callmap does not run ${far.length === 1 ? 'it' : 'them'}.`,
+      );
+    return near;
+  };
+
+  /** A setup that cannot work stops each test file, and then a large repo runs for hours with no result. */
+  const stopWithoutScenarios = (ended: number, all: number): void => {
+    if (ended !== Math.min(all, MOST_FILES_WITH_ONE_PROBLEM)) return;
+    if ([...codes.values()].some(({ scenarios }) => scenarios.size > 0)) return;
+    const [problem, ...others] = new Set(problems.map(withoutStack));
+    if (problem === undefined || others.length > 0) return;
+    throw new EngineProblem(
+      ended === 1
+        ? `The test file does not run. ${problem}`
+        : `The first ${countOfFiles(ended)} stopped with the same problem, so the engine stopped. ${problem}`,
     );
   };
 
   const recordFile = async ({ run, scenarios }: RecordedCode, file: string): Promise<void> => {
     const recorded = await run.record(file);
     for (const scenario of recorded.scenarios) scenarios.set(scenario.id, scenario);
-    if (recorded.problem !== undefined)
-      note(`${file} did not run to its end on the ${run.version} code. ${recorded.problem}`);
-    send({ kind: 'scenarios', version: run.version, file, scenarios: recorded.scenarios });
+    const { problem } = recorded;
+    if (problem !== undefined) {
+      note(`${file} did not run to its end on the ${run.version} code. ${problem}`);
+      if (run.version === 'new') problems.push(problem);
+    }
+    send({
+      ...{ kind: 'scenarios', version: run.version, file, scenarios: recorded.scenarios },
+      ...(problem === undefined ? {} : { problem }),
+    });
   };
 
   const start = async (): Promise<void> => {
     send({ kind: 'state', phase: 'reading', testFiles: { done: 0, all: 0 } });
     const testFiles = await read();
     const all = testFiles.length;
-    if (all === 0)
-      note(
-        `${toolName ?? 'The test tool'} finds no test in ${message.packageFolder || 'the repo'}.`,
-      );
     let done = 0;
     send({ kind: 'state', phase: 'recording', testFiles: { done, all } });
     await Promise.all(
@@ -195,6 +245,7 @@ export const engineOf = (
             .map((code) => turns.take(false, () => recordFile(code, file))),
         );
         done += 1;
+        stopWithoutScenarios(done, all);
         send({
           kind: 'state',
           phase: done === all ? 'ready' : 'recording',

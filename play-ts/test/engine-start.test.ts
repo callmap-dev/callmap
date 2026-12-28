@@ -249,6 +249,96 @@ describe('the setup of the tests', () => {
   });
 });
 
+describe('the test files that reach no changed file', () => {
+  const base = { ...SMALL_REPO, 'src/other.test.ts': `it('runs', () => undefined);\n` };
+  const filesPlayed = (engine: EngineProcess): readonly string[] =>
+    scenariosIn(engine, 'new').map(({ file }) => file);
+
+  it('do not run, and a note tells how many', async () => {
+    const branch = { 'src/sum.ts': 'export const sum = (a: number, b: number) => b + a;\n' };
+    const engine = started(playRepo({ base, branch }), { runsAllTests: false });
+    await engine.ready();
+    engine.closeInput();
+    expect(filesPlayed(engine)).toEqual(['src/sum.test.ts']);
+    expect(notesIn(engine)).toEqual([
+      '1 test file reaches no changed file through the imports, so Callmap does not run it.',
+    ]);
+  });
+
+  it('leave a run with no test when the change reaches none', async () => {
+    const engine = started(playRepo({ base }), { runsAllTests: false });
+    await engine.ready();
+    engine.closeInput();
+    expect(filesPlayed(engine)).toEqual([]);
+    expect(notesIn(engine)).toEqual([expect.stringMatching(/^2 test files reach no changed file/)]);
+  });
+});
+
+describe('a package of the repo that a build made', () => {
+  it('keeps its new manifest in the old code, because its built files are the new ones too', async () => {
+    const manifest = (...names: readonly string[]): string =>
+      JSON.stringify({
+        name: 'desk',
+        exports: Object.fromEntries(names.map((name) => [`./${name}`, `./dist/${name}.js`])),
+      });
+    const base = {
+      ...VITEST_FILES,
+      '.gitignore': 'node_modules\ndist\n',
+      'packages/desk/package.json': manifest('desk'),
+      'app/price.ts': `import { rows } from 'desk/desk';\n\nexport const price = () => rows;\n`,
+      'app/price.test.ts': `import { price } from './price';\n\nit('has a price', () => {\n  expect(price()).toBe(3);\n});\n`,
+    };
+    const branch = {
+      'packages/desk/package.json': manifest('desk', 'rows'),
+      'packages/desk/dist/desk.js': `export { rows } from 'desk/rows';\n`,
+      'packages/desk/dist/rows.js': 'export const rows = 3;\n',
+      'app/price.ts': `import { rows } from 'desk/desk';\n\nexport const price = () => rows + 0;\n`,
+    };
+    const repo = playRepo({ base, branch });
+    mkdirSync(join(repo.folder, 'app/node_modules'));
+    symlinkSync(join(repo.folder, 'packages/desk'), join(repo.folder, 'app/node_modules/desk'));
+    const engine = started(repo, { runsAllTests: false });
+    await engine.ready();
+    engine.closeInput();
+    for (const version of ['old', 'new'] as const)
+      expect(scenariosIn(engine, version)).toMatchObject([{ outcome: 'passed' }]);
+    expect(notesIn(engine)).toEqual([
+      expect.stringMatching(/^The tests load packages\/desk from built files,/),
+    ]);
+  });
+});
+
+describe('a setup that stops each test file', () => {
+  const SETUP = `import { connect } from 'node:net';
+
+export default () =>
+  new Promise((resolve, reject) => {
+    connect(5432, '127.0.0.1').on('connect', resolve).on('error', () => reject(new Error('no database')));
+  });
+`;
+  const testFiles = (count: number): Files =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [
+        `src/a${index}.test.ts`,
+        `it('runs', () => undefined);\n`,
+      ]),
+    );
+
+  it('ends the run after 5 files, and the problem names the address that the guard refused', async () => {
+    const base = {
+      ...VITEST_FILES,
+      ...testFiles(12),
+      'global.ts': SETUP,
+      'vitest.config.mts': `export default { test: { globals: true, globalSetup: './global.ts' } };\n`,
+    };
+    const engine = started(playRepo({ base }));
+    const problem = await problemOf(engine);
+    expect(problem).toMatch(
+      /^The first 5 test files stopped with the same problem, so the engine stopped\. The guard refused tcp 127\.0\.0\.1:5432, because the settings do not allow it\.\nError: no database$/,
+    );
+  });
+});
+
 describe('a start message', () => {
   it('must name a commit of the repo', async () => {
     const engine = started({ ...smallRepo, base: 'no-such-commit' });

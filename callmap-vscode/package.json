@@ -182,6 +182,12 @@
           "scope": "resource",
           "markdownDescription": "More addresses that the tests can reach, such as `127.0.0.1:6379`. The guard refuses every other address."
         },
+        "callmap.play.runAllTests": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "markdownDescription": "Runs each test file. When it is off, Callmap runs only the test files that reach a changed file through their imports."
+        },
         "callmap.play.acceptNoGuard": {
           "type": "boolean",
           "default": false,
