@@ -235,7 +235,7 @@ The VS Code extension that shows the review and the play engine. ADR-0045 makes 
 _Avoid_: plugin, add-on
 
 **Play engine**:
-The process that the extension starts for one language. It runs the tests of the repo on the old code and on the new code, records each one, and plays one again when the extension asks. It has no page. The first one plays the Jest tests of a TypeScript or JavaScript repo. It does not take a plan yet. ADR-0045 and ADR-0048 record it.
+The process that the extension starts for one language. It runs the tests of the repo on the old code and on the new code, records each one, and plays one again when the extension asks. It has no page. The first one plays the Jest or Vitest tests of a TypeScript or JavaScript repo. It does not take a plan yet. ADR-0045, ADR-0048 and ADR-0049 record it.
 _Avoid_: playground, runner, server
 
 **Scenario**:

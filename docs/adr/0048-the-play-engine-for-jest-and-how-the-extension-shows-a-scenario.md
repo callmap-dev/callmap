@@ -1,5 +1,7 @@
 # The play engine for Jest, and how the extension shows a scenario
 
+> Superseded in part by ADR-0049. The play engine plays Vitest too. The other decisions stand.
+
 The first play engine runs the Jest tests of a repo on the old code and on the new code. The extension lists the scenarios, puts those where something differs first, and shows each step with its old and its new values. ADR-0045 decided that the play engine exists. This record says how the first one works and what the user sees.
 
 ## Decisions
