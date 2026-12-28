@@ -42,5 +42,5 @@
     "vitest.vsix.config.ts",
     "eslint.config.js"
   ],
-  "exclude": ["test/fixture-repos/**", "callmap-vscode/dist/**"]
+  "exclude": ["test/fixture-repos/**", "callmap-vscode/dist/**", "play-ts/dist/**"]
 }

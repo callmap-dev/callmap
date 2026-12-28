@@ -1,0 +1,294 @@
+import { chmodSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { StartMessage } from '@callmap/play';
+import { tempDir } from '../../test/temp-dir.ts';
+import {
+  builtEngine,
+  failureOf,
+  notesIn,
+  scenariosIn,
+  startEngine,
+  startMessageFor,
+} from './engine-process.ts';
+import type { EngineProcess } from './engine-process.ts';
+import { JEST_FILES, playRepo } from './play-repo.ts';
+import type { Files, PlayRepo } from './play-repo.ts';
+
+const SMALL_REPO: Files = {
+  ...JEST_FILES,
+  'src/sum.ts': 'export const sum = (a: number, b: number) => a + b;\n',
+  'src/sum.test.ts': `import { sum } from './sum';
+
+it('adds', () => {
+  expect(sum(1, 2)).toBe(3);
+});
+`,
+};
+
+const programPath = (name: string): string => {
+  const folder = (process.env['PATH'] ?? '')
+    .split(delimiter)
+    .find((one) => one !== '' && readdirIfThere(one).includes(name));
+  if (folder === undefined) throw new Error(`The tests need "${name}" on the PATH.`);
+  return join(folder, name);
+};
+
+const readdirIfThere = (folder: string): readonly string[] => {
+  try {
+    return readdirSync(folder);
+  } catch {
+    return [];
+  }
+};
+
+const withPrograms = (...names: readonly string[]): NodeJS.ProcessEnv => {
+  const folder = tempDir('callmap-play-path-');
+  for (const name of names)
+    symlinkSync(name === 'node' ? process.execPath : programPath(name), join(folder, name));
+  return { ...process.env, PATH: folder };
+};
+
+let cli: string;
+let smallRepo: PlayRepo;
+
+beforeAll(async () => {
+  cli = await builtEngine();
+  smallRepo = playRepo({ base: SMALL_REPO });
+});
+
+const started = (
+  repo: PlayRepo,
+  options: Partial<StartMessage> = {},
+  environment?: NodeJS.ProcessEnv,
+): EngineProcess => {
+  const engine = startEngine(cli, environment);
+  engine.send(startMessageFor(repo, options));
+  return engine;
+};
+
+const problemOf = async (engine: EngineProcess): Promise<string | undefined> => {
+  const { problem } = await failureOf(engine);
+  expect(await engine.exitCode()).toBe(1);
+  return problem;
+};
+
+describe('an engine with no guard', () => {
+  it('runs no test', async () => {
+    const engine = started(smallRepo, {}, withPrograms('git', 'node'));
+    expect(await problemOf(engine)).toBe(
+      'The guard does not start, so no test ran. It needs bubblewrap 0.11 or later. There is no "bwrap" on the PATH.',
+    );
+    expect(scenariosIn(engine, 'new')).toEqual([]);
+  });
+
+  it('runs the new code only when the user accepts that, and a note tells it', async () => {
+    const engine = started(smallRepo, { acceptsNoGuard: true }, withPrograms('git', 'node'));
+    await engine.ready();
+    expect(scenariosIn(engine, 'new')).toMatchObject([
+      { outcome: 'passed', functions: ['src/sum.ts#sum'] },
+    ]);
+    expect(scenariosIn(engine, 'old')).toEqual([]);
+    expect(notesIn(engine)).toEqual([
+      expect.stringMatching(/^The tests run with no guard, .*The old code cannot run\./),
+    ]);
+    engine.closeInput();
+    expect(await engine.exitCode()).toBe(0);
+  });
+});
+
+describe('a new inline snapshot in a run with no guard', () => {
+  it('does not change the files of the engine', async () => {
+    const dist = dirname(cli);
+    const texts = (): readonly string[] =>
+      readdirSync(dist, { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('js'))
+        .map((name) => readFileSync(join(dist, name), 'utf8'));
+    const before = texts();
+    const base = {
+      ...SMALL_REPO,
+      'src/sum.test.ts': `it('adds', () => {\n  expect(3).toMatchInlineSnapshot();\n});\n`,
+    };
+    const engine = started(
+      playRepo({ base }),
+      { acceptsNoGuard: true },
+      withPrograms('git', 'node'),
+    );
+    await engine.ready();
+    engine.closeInput();
+    await engine.exitCode();
+    expect(scenariosIn(engine, 'new')).toMatchObject([{ outcome: 'passed' }]);
+    expect(texts()).toEqual(before);
+  });
+});
+
+describe('the Node of the tests', () => {
+  it('is the one that the PATH gives in the repo, and not the one of the engine', async () => {
+    const environment = withPrograms('git', 'bwrap');
+    const log = join(tempDir('callmap-play-log-'), 'folders');
+    const node = join(environment['PATH'] ?? '', 'node');
+    writeFileSync(node, `#!/bin/sh\necho "$PWD" >> '${log}'\nexec '${process.execPath}' "$@"\n`);
+    chmodSync(node, 0o755);
+    const engine = started(smallRepo, {}, environment);
+    await engine.ready();
+    engine.closeInput();
+    expect(readFileSync(log, 'utf8')).toBe(`${smallRepo.folder}\n`);
+  });
+
+  it('must be on the PATH', async () => {
+    const engine = started(smallRepo, {}, withPrograms('git', 'bwrap'));
+    expect(await problemOf(engine)).toContain('there is no "node" on the PATH');
+  });
+});
+
+describe('the setup of the tests', () => {
+  it('needs Jest', async () => {
+    const repo = playRepo({ base: SMALL_REPO, hasPackages: false });
+    expect(await problemOf(started(repo))).toContain(`There is no Jest in ${repo.folder}.`);
+  });
+
+  it('cannot be Vitest', async () => {
+    const base = { ...SMALL_REPO, 'package.json': '{ "devDependencies": { "vitest": "4" } }' };
+    expect(await problemOf(started(playRepo({ base })))).toContain('are for Vitest');
+  });
+
+  it('can be in a folder of the repo, with a config of its own', async () => {
+    const files = Object.entries(SMALL_REPO).map(([path, text]) => [`app/${path}`, text]);
+    const base = {
+      ...(Object.fromEntries(files) as Files),
+      'app/other.config.cjs': `module.exports = { testMatch: ['**/*.check.ts'] };\n`,
+      'app/src/sum.check.ts': SMALL_REPO['src/sum.test.ts'] ?? '',
+    };
+    const repo = playRepo({ base, hasPackages: false });
+    symlinkSync(
+      join(import.meta.dirname, '..', '..', 'node_modules'),
+      join(repo.folder, 'app', 'node_modules'),
+    );
+    const engine = started(repo, { packageFolder: 'app', testConfig: 'other.config.cjs' });
+    await engine.ready();
+    engine.closeInput();
+    expect(scenariosIn(engine, 'new')).toMatchObject([
+      { file: 'app/src/sum.check.ts', functions: ['app/src/sum.ts#sum'] },
+    ]);
+  });
+
+  it('gives the first project of a config with more than one, and a note tells it', async () => {
+    const base = {
+      ...SMALL_REPO,
+      'jest.config.cjs': `module.exports = {
+  projects: [{ testMatch: ['**/src/*.test.ts'] }, { testMatch: ['**/other/*.test.ts'] }],
+};
+`,
+      'other/other.test.ts': `it('runs', () => undefined);\n`,
+    };
+    const engine = started(playRepo({ base }));
+    await engine.ready();
+    engine.closeInput();
+    expect(notesIn(engine)).toEqual([expect.stringContaining('The Jest config has 2 projects.')]);
+    expect(scenariosIn(engine, 'new').map(({ file }) => file)).toEqual(['src/sum.test.ts']);
+  });
+
+  it('gives a note for a test file that does not load', async () => {
+    const base = {
+      ...SMALL_REPO,
+      'src/broken.test.ts': `import './nowhere';\n\nit('runs', () => undefined);\n`,
+    };
+    const engine = started(playRepo({ base }));
+    await engine.ready();
+    engine.closeInput();
+    expect(notesIn(engine)).toContainEqual(
+      expect.stringMatching(
+        /^src\/broken\.test\.ts did not run to its end on the new code\.[^]*Cannot find module '\.\/nowhere'/,
+      ),
+    );
+  });
+});
+
+describe('a start message', () => {
+  it('must name a commit of the repo', async () => {
+    const engine = started({ ...smallRepo, base: 'no-such-commit' });
+    expect(await problemOf(engine)).toContain('git does not give the old code.');
+  });
+
+  it('must name a work folder outside the repo', async () => {
+    const engine = started(smallRepo, { work: join(smallRepo.folder, 'work') });
+    expect(await problemOf(engine)).toContain('is in the repo, and the engine writes there');
+  });
+
+  it('must be a message', async () => {
+    const engine = startEngine(cli);
+    engine.writeLine('{ "kind": "start", "environment": { "PASSWORD": "secret" } }');
+    const problem = await problemOf(engine);
+    expect(problem).toContain('is not a message of the play engine');
+    expect(problem).not.toContain('secret');
+  });
+});
+
+describe('the end of the engine', () => {
+  const processesWith = (text: string): readonly string[] =>
+    readdirSync('/proc')
+      .filter((name) => /^\d+$/.test(name))
+      .filter((pid) => {
+        try {
+          return readFileSync(join('/proc', pid, 'cmdline'), 'utf8').includes(text);
+        } catch {
+          return false;
+        }
+      });
+
+  const until = async (isTrue: () => boolean): Promise<void> => {
+    while (!isTrue()) await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+
+  const endless = (): PlayRepo =>
+    playRepo({
+      base: {
+        ...JEST_FILES,
+        'src/endless.test.ts': `import { spawn } from 'node:child_process';
+
+it('starts a program and waits', async () => {
+  spawn(process.execPath, ['-e', 'setInterval(() => undefined, 1000)', __dirname, 'endless-program']);
+  await new Promise(() => undefined);
+}, 100_000);
+`,
+      },
+    });
+
+  it.each([
+    [
+      'the input closes',
+      (engine: EngineProcess) => {
+        engine.closeInput();
+      },
+      'bwrap',
+    ],
+    [
+      'it gets SIGTERM',
+      (engine: EngineProcess) => {
+        engine.signal('SIGTERM');
+      },
+      'bwrap',
+    ],
+    [
+      'the input closes and there is no guard',
+      (engine: EngineProcess) => {
+        engine.closeInput();
+      },
+      undefined,
+    ],
+  ])('leaves no process when %s', async (_name, end, guard) => {
+    const repo = endless();
+    const programs = ['git', 'node', ...(guard === undefined ? [] : [guard])];
+    const engine = started(
+      repo,
+      { acceptsNoGuard: guard === undefined },
+      withPrograms(...programs),
+    );
+    await until(
+      () => processesWith('endless-program').length > 0 && processesWith(repo.folder).length > 1,
+    );
+    end(engine);
+    expect(await engine.exitCode()).toBe(0);
+    await until(() => processesWith(repo.folder).length === 0);
+  });
+});

@@ -28,7 +28,7 @@ jobs:
       # The tests of the core and of the page. The job of each distribution runs its own tests on each of its legs.
       # A shared runner has about 2 test workers, so the tests that load the
       # full TypeScript compiler in a child process need more than the default.
-      - run: npm test -- --testTimeout=30000 --hookTimeout=60000 --exclude 'callmap-ts/**' --exclude 'callmap-go/**' --exclude 'callmap-vscode/**'
+      - run: npm test -- --testTimeout=30000 --hookTimeout=60000 --exclude 'callmap-ts/**' --exclude 'callmap-go/**' --exclude 'callmap-vscode/**' --exclude 'play-ts/**'
 
   # Each distribution has 2 legs on Linux: one with the current runtime, and one with the runtime floor
   # that its manifest declares. The name of a leg holds the distribution, the platform and the runtime version.
@@ -121,6 +121,29 @@ jobs:
 
       # It builds the .vsix, and runs the engines that the .vsix carries.
       - run: npm run test:vsix
+
+  # The play engine runs the tests of a repo only behind its guard, which is bubblewrap. It is for Linux only.
+  play-ts:
+    name: play-ts on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      # The guard needs bubblewrap 0.11 or later for its overlay.
+      - run: sudo apt-get update && sudo apt-get install --yes bubblewrap && bwrap --version
+
+      # Ubuntu lets only programs with an AppArmor profile make a user namespace, and bubblewrap needs one.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - run: npm ci
+
+      - run: npm test -- play-ts/test
 
   packed-cli:
     name: packed cli

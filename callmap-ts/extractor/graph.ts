@@ -14,86 +14,10 @@ import { compilerHostOf } from './host.ts';
 import { implementationsOf } from './implementations.ts';
 import { missingPackagesOf, unresolvedImports } from './missing-packages.ts';
 import type { Member } from './implementations.ts';
+import { namedFunctionsIn } from './named-functions.ts';
 import { resolverOf } from './resolution.ts';
 import type { CallSite } from './nodes.ts';
 import { sourceFilesInScope, TYPESCRIPT } from './walk.ts';
-
-interface NamedFunction {
-  readonly callable: ts.Node;
-  readonly span: ts.Node;
-  readonly name: string;
-}
-
-const hasBody = (node: ts.FunctionLikeDeclaration): boolean => node.body !== undefined;
-
-const propertyName = (name: ts.PropertyName, file: ts.SourceFile): string =>
-  ts.isComputedPropertyName(name) ? name.getText(file) : name.text;
-
-const boundFunction = (
-  initializer: ts.Expression | undefined,
-): ts.ArrowFunction | ts.FunctionExpression | undefined =>
-  initializer !== undefined &&
-  (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
-    ? initializer
-    : undefined;
-
-const namedFunctionOf = (node: ts.Node, file: ts.SourceFile): NamedFunction | undefined => {
-  if (ts.isFunctionDeclaration(node) && hasBody(node)) {
-    return { callable: node, span: node, name: node.name?.text ?? 'default' };
-  }
-  if (ts.isConstructorDeclaration(node) && hasBody(node)) {
-    return { callable: node, span: node, name: 'constructor' };
-  }
-  if (ts.isMethodDeclaration(node) && hasBody(node)) {
-    return { callable: node, span: node, name: propertyName(node.name, file) };
-  }
-  if (ts.isGetAccessorDeclaration(node) && hasBody(node)) {
-    return { callable: node, span: node, name: `get ${propertyName(node.name, file)}` };
-  }
-  if (ts.isSetAccessorDeclaration(node) && hasBody(node)) {
-    return { callable: node, span: node, name: `set ${propertyName(node.name, file)}` };
-  }
-  const callable =
-    ts.isVariableDeclaration(node) ||
-    ts.isPropertyDeclaration(node) ||
-    ts.isPropertyAssignment(node)
-      ? boundFunction(node.initializer)
-      : undefined;
-  if (callable === undefined) return undefined;
-  if (ts.isPropertyDeclaration(node) || ts.isPropertyAssignment(node)) {
-    return { callable, span: node, name: propertyName(node.name, file) };
-  }
-  if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
-    return { callable, span: node, name: node.name.text };
-  }
-  return undefined;
-};
-
-const classNameOf = (node: ts.ClassLikeDeclaration): string => {
-  if (node.name !== undefined) return node.name.text;
-  const { parent } = node;
-  return ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)
-    ? parent.name.text
-    : 'default';
-};
-
-const objectNameOf = (
-  node: ts.ObjectLiteralExpression,
-  file: ts.SourceFile,
-): string | undefined => {
-  const { parent } = node;
-  if (ts.isVariableDeclaration(parent)) {
-    return ts.isIdentifier(parent.name) ? parent.name.text : undefined;
-  }
-  return ts.isPropertyAssignment(parent) || ts.isPropertyDeclaration(parent)
-    ? propertyName(parent.name, file)
-    : undefined;
-};
-
-const qualifierOf = (node: ts.Node, file: ts.SourceFile): string | undefined => {
-  if (ts.isClassLike(node)) return classNameOf(node);
-  return ts.isObjectLiteralExpression(node) ? objectNameOf(node, file) : undefined;
-};
 
 const memberOfContainer = (node: ts.Node, id: FunctionId): Member | undefined => {
   const isMember =
@@ -145,9 +69,9 @@ export const extractGraphDocument = (options: ExtractOptions): GraphDocument => 
   for (const path of files) {
     const file = program.getSourceFile(`${repo}/${path}`);
     if (file === undefined) continue;
-    const seen = new Map<string, number>();
+    const namedAt = new Map(namedFunctionsIn(path, file).map((named) => [named.node, named]));
 
-    const visit = (node: ts.Node, qualifier: readonly string[], holder?: FunctionId): void => {
+    const visit = (node: ts.Node, holder?: FunctionId): void => {
       if (holder !== undefined && isCallSite(node)) {
         const start = calleeStartOf(file, node);
         sites.push({
@@ -157,37 +81,27 @@ export const extractGraphDocument = (options: ExtractOptions): GraphDocument => 
           group: `${path}:${start.line + 1}:${start.character + 1}`,
         });
       }
-      const named = namedFunctionOf(node, file);
+      const named = namedAt.get(node);
       if (named !== undefined) {
-        const qualified = [...qualifier, named.name];
-        const name = qualified.join('.');
-        const count = (seen.get(name) ?? 0) + 1;
-        seen.set(name, count);
-        const id = count === 1 ? `${path}#${name}` : `${path}#${name}~${count}`;
-        idOfCallable.set(named.callable, id);
+        const { id, name, callable } = named;
+        idOfCallable.set(callable, id);
         const member = memberOfContainer(node, id);
         if (member !== undefined) members.push(member);
         functions.push({
           id,
           name,
           file: path,
-          firstLine: lineOf(file, named.span.getStart(file)),
-          lastLine: lineOf(file, named.span.getEnd()),
-          sourceHash: sourceHashOf(named.span.getText(file)),
+          firstLine: lineOf(file, node.getStart(file)),
+          lastLine: lineOf(file, node.getEnd()),
+          sourceHash: sourceHashOf(node.getText(file)),
         });
-        ts.forEachChild(node, (child) => {
-          visit(child, qualified, id);
-        });
-        return;
       }
-      const name = qualifierOf(node, file);
-      const inner = name === undefined ? qualifier : [...qualifier, name];
       ts.forEachChild(node, (child) => {
-        visit(child, inner, holder);
+        visit(child, named?.id ?? holder);
       });
     };
 
-    visit(file, []);
+    visit(file);
   }
 
   const resolutionOf = resolverOf({

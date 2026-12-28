@@ -16,6 +16,7 @@ export default tseslint.config(
       'packages/*/dist/**',
       'callmap-ts/dist/**',
       'callmap-vscode/dist/**',
+      'play-ts/dist/**',
       'callmap-ts/fixture/**',
       'callmap-ts/fixture-*/**',
       'test/fixture-repos/**',

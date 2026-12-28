@@ -15,6 +15,7 @@ npm run test:vsix
 - The tests of `callmap-ts` in `callmap-ts/test/`, from the source. They run `callmap-ts review` on fixture repos with git history and read the page. They also run the conformance suite for TypeScript against `callmap-ts`.
 - The tests of `callmap-go` in `callmap-go/test/`. They run `go install` in `callmap-go/` with `GOPROXY=off` and an empty module cache. Then they run `callmap-go review` from that install on fixture repos, read the page, and run the conformance suite for Go against it. They also fail when the copy of the test globs in `callmap-go/` differs from `packages/scope/test-globs.json`, or when the copy of the languages data file differs from `packages/scope/languages.json`.
 - The tests of the VS Code extension in `callmap-vscode/test/`. They run both distributions on fixture repos, so they need `go`. A small stand-in takes the place of the module `vscode`.
+- The tests of the play engine for TypeScript in `play-ts/test/`. They build the engine into a temporary folder, start it on small repos with Jest, and read its messages. They need `bwrap` 0.11 or later and a system that lets a user make a user namespace, because the engine runs a test only behind its guard.
 
 `npm test` does not run `npm run test:browser`, `npm run test:pack` or `npm run test:vsix`.
 
@@ -57,6 +58,8 @@ Each leg runs the tests of the distribution and then its conformance suite:
 
 - A leg of `callmap-ts` runs the tests in `callmap-ts/test/`, then the conformance suite for TypeScript against `callmap-ts` in `callmap-ts/`.
 - A leg of `callmap-go` fails when `callmap-go/internal/scope/test-globs.json` differs from `packages/scope/test-globs.json`, or when `callmap-go/internal/scope/languages.json` differs from `packages/scope/languages.json`. It runs the tests in `callmap-go/test/`. Then it runs `go install` in `callmap-go/` with no network, and runs the conformance suite for Go against the installed `callmap-go`.
+
+The play engine has its own job, `play-ts on Linux`. The job installs `bubblewrap` and lifts the limit that the AppArmor of Ubuntu puts on user namespaces. Then it runs the tests in `play-ts/test/`.
 
 The floor leg runs the floor that the manifest of the distribution declares: `engines` in `callmap-ts/package.json` and the `go` line in `callmap-go/go.mod`. A commit that raises a floor also changes the floor leg.
 

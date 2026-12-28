@@ -1,0 +1,176 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, relative } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import type { CodeVersion, Recording, Scenario } from '@callmap/play';
+import {
+  FINISHED_FILE,
+  RECORDER_VARIABLE,
+  recordingFileOf,
+  REFUSED_ADDRESSES_FILE,
+  SCENARIOS_FILE,
+} from '../recorder/settings.ts';
+import type { RecorderSettings } from '../recorder/settings.ts';
+import { EngineProblem } from './engine-problem.ts';
+import type { Guard, Layer } from './guard.ts';
+import type { JestSetup } from './jest-setup.ts';
+
+export interface RecordedFile {
+  readonly scenarios: readonly Scenario[];
+  /** Why the file did not run to its end. */
+  readonly problem: string | undefined;
+}
+
+/** One version of the code that is ready to run its tests. */
+export interface CodeRun {
+  readonly version: CodeVersion;
+  readonly testFiles: () => Promise<readonly string[]>;
+  /** Runs a whole test file and keeps its recordings. */
+  readonly record: (testFile: string) => Promise<RecordedFile>;
+  readonly recordingOf: (scenario: string) => Recording;
+  /** Runs one scenario again. */
+  readonly play: (scenario: Scenario) => Promise<Recording>;
+}
+
+export interface CodeRunRequest {
+  readonly version: CodeVersion;
+  readonly repo: string;
+  readonly work: string;
+  readonly guard: Guard;
+  readonly jest: JestSetup;
+  readonly layer: Layer | undefined;
+  readonly reviewedFiles: readonly string[];
+}
+
+const LIMIT_MS = 120_000;
+const SHOWN_OUTPUT = 1500;
+
+const readRecording = (path: string): Recording =>
+  JSON.parse(gunzipSync(readFileSync(path)).toString('utf8')) as Recording;
+
+const linesOf = (path: string): readonly string[] =>
+  existsSync(path)
+    ? readFileSync(path, 'utf8')
+        .split('\n')
+        .filter((line) => line !== '')
+    : [];
+
+/** Jest can try a test again when it fails, and then the last try counts. */
+const scenariosIn = (folder: string): readonly Scenario[] => [
+  ...new Map(
+    linesOf(join(folder, SCENARIOS_FILE)).map((line) => {
+      const scenario = JSON.parse(line) as Scenario;
+      return [scenario.id, scenario] as const;
+    }),
+  ).values(),
+];
+
+/** The code of the config can print too, so the answer is the line with the list. */
+const testListIn = (output: string): readonly string[] | undefined => {
+  const line = output.split('\n').findLast((one) => one === '[]' || one.startsWith('["'));
+  return line === undefined ? undefined : (JSON.parse(line) as readonly string[]);
+};
+
+export const openCodeRun = ({
+  version,
+  repo,
+  work,
+  guard,
+  jest,
+  layer,
+  reviewedFiles,
+}: CodeRunRequest): CodeRun => {
+  const folder = join(work, version);
+  const recordings = join(folder, 'recordings');
+  const runs = join(folder, 'runs');
+  for (const each of [recordings, runs]) {
+    rmSync(each, { recursive: true, force: true });
+    mkdirSync(each, { recursive: true });
+  }
+  const configFile = join(folder, 'jest.json');
+  writeFileSync(
+    configFile,
+    JSON.stringify({ ...jest.config, cacheDirectory: join(folder, 'cache') }),
+  );
+  const reviewedFilesFile = join(folder, 'reviewed-files.json');
+  writeFileSync(reviewedFilesFile, JSON.stringify(reviewedFiles));
+
+  /** `read` gets the folder of the run before the folder goes away. */
+  const runTestFile = async <T>(
+    testFile: string,
+    onlyScenario: string | undefined,
+    read: (runFolder: string, problem: string | undefined) => T,
+  ): Promise<T> => {
+    const runFolder = mkdtempSync(join(runs, 'run-'));
+    const settings: RecorderSettings = {
+      repo,
+      runFolder,
+      testFile,
+      reviewedFiles: reviewedFilesFile,
+      testRunner: jest.testRunner,
+      ...(onlyScenario === undefined ? {} : { onlyScenario }),
+    };
+    try {
+      const { output, errors, isOverTime } = await guard.runNode({
+        folder: jest.folder,
+        args: [
+          ...[jest.program, '--config', configFile, '--runInBand', '--silent', '--forceExit'],
+          ...['--runTestsByPath', join(repo, testFile)],
+        ],
+        layer,
+        variables: { [RECORDER_VARIABLE]: JSON.stringify(settings) },
+        refusedAddresses: join(runFolder, REFUSED_ADDRESSES_FILE),
+        limitMs: LIMIT_MS,
+      });
+      const problem = isOverTime
+        ? `It took more than ${LIMIT_MS / 1000} seconds.`
+        : existsSync(join(runFolder, FINISHED_FILE))
+          ? undefined
+          : `${errors}\n${output}`.trim().slice(0, SHOWN_OUTPUT);
+      return read(runFolder, problem);
+    } finally {
+      rmSync(runFolder, { recursive: true, force: true });
+    }
+  };
+
+  return {
+    version,
+    testFiles: async () => {
+      const { output, errors } = await guard.runNode({
+        folder: jest.folder,
+        args: [jest.program, '--config', configFile, '--listTests', '--json'],
+        layer,
+      });
+      const files = testListIn(output);
+      if (files === undefined)
+        throw new EngineProblem(
+          `Jest does not list the tests of the ${version} code. ${errors.trim()}`,
+        );
+      return files.map((file) => relative(repo, file));
+    },
+    record: (testFile) =>
+      runTestFile(testFile, undefined, (runFolder, problem) => {
+        const scenarios = scenariosIn(runFolder);
+        for (const { id } of scenarios)
+          renameSync(join(runFolder, recordingFileOf(id)), join(recordings, recordingFileOf(id)));
+        return { scenarios, problem };
+      }),
+    recordingOf: (scenario) => readRecording(join(recordings, recordingFileOf(scenario))),
+    play: ({ id, file }) =>
+      runTestFile(file, id, (runFolder, problem) => {
+        const path = join(runFolder, recordingFileOf(id));
+        if (!existsSync(path))
+          throw new EngineProblem(
+            `The new run gave no recording. ${problem ?? 'The test is not in the file now.'}`,
+          );
+        return readRecording(path);
+      }),
+  };
+};
