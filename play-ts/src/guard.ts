@@ -1,5 +1,5 @@
-import { accessSync, constants, mkdirSync, writeFileSync } from 'node:fs';
-import { delimiter, dirname, join } from 'node:path';
+import { accessSync, constants, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { addressOf } from '../recorder/addresses.ts';
 import { GUARD_VARIABLE } from '../recorder/settings.ts';
 import type { GuardSettings } from '../recorder/settings.ts';
@@ -8,6 +8,7 @@ import type { Command, EndedProcess } from './child-processes.ts';
 import { addressesOfThisMachineIn, openDoors, readAddress } from './doors.ts';
 import { ENGINE_FOLDERS, recorderFile } from './engine-files.ts';
 import { envFilesIn } from './env-files.ts';
+import { isInside } from './inside.ts';
 
 /** The texts of another version of the code. They lie over the repo in the guard, so there is no checkout. */
 export interface Layer {
@@ -19,6 +20,8 @@ export interface Layer {
 export interface GuardedRun {
   readonly folder: string;
   readonly args: readonly string[];
+  /** Files that load in each Node process before its own code. */
+  readonly preloads?: readonly string[];
   readonly layer: Layer | undefined;
   readonly variables?: Readonly<Record<string, string>>;
   readonly refusedAddresses?: string;
@@ -49,8 +52,19 @@ const SYSTEM_PATH = '/usr/bin:/bin';
 
 const REMOVE_GONE_FILES = `(PATH=${SYSTEM_PATH}; cd "$0" && xargs -0 -r rm -f -- < "$1") && shift && exec "$@"`;
 
+/** The packages can be a link to a folder outside the repo. Vite writes there, so they get an overlay too. */
+const linkedPackagesOf = (repo: string, folder: string): readonly string[] => {
+  const packages = join(folder, 'node_modules');
+  const real = existsSync(packages) ? realpathSync(packages) : repo;
+  return [
+    ...(isInside(repo, real) ? [] : [real]),
+    ...(folder === repo ? [] : linkedPackagesOf(repo, dirname(folder))),
+  ];
+};
+
 const wallsOf = (
   { repo, work }: GuardRequest,
+  folder: string,
   emptyFile: string,
   envFiles: readonly string[],
   doors: string,
@@ -65,6 +79,10 @@ const wallsOf = (
   // These 2 folders hold the sockets of services, such as the one of Docker.
   ...['--tmpfs', '/tmp'],
   ...['--tmpfs', '/run'],
+  ...[...new Set(linkedPackagesOf(repo, folder))].flatMap((packages) => [
+    ...['--overlay-src', packages],
+    ...['--tmp-overlay', packages],
+  ]),
   ...ENGINE_FOLDERS.flatMap((folder) => ['--ro-bind', folder, folder]),
   ...['--ro-bind', doors, DOORS_IN_THE_GUARD],
   ...['--overlay-src', repo],
@@ -74,15 +92,17 @@ const wallsOf = (
   ...['--bind', work, work],
 ];
 
-const nodeOptions = (own: string | undefined): string =>
-  [...(own === undefined ? [] : [own]), `--require ${JSON.stringify(recorderFile('guard'))}`].join(
-    ' ',
-  );
+const nodeOptions = (own: string | undefined, preloads: readonly string[]): string =>
+  [
+    ...(own === undefined ? [] : [own]),
+    ...[recorderFile('guard'), ...preloads].map((file) => `--require ${JSON.stringify(file)}`),
+  ].join(' ');
+
+const programFolders = (): readonly string[] =>
+  (process.env['PATH'] ?? '').split(delimiter).filter(isAbsolute);
 
 const guardProgram = (): string | undefined =>
-  (process.env['PATH'] ?? '')
-    .split(delimiter)
-    .filter((folder) => folder !== '')
+  programFolders()
     .map((folder) => join(folder, 'bwrap'))
     .find((path) => {
       try {
@@ -95,7 +115,7 @@ const guardProgram = (): string | undefined =>
 
 const environmentOf = (
   { node, environment, allowedAddresses, work }: GuardRequest,
-  { variables, refusedAddresses }: GuardedRun,
+  { variables, refusedAddresses, preloads = [] }: GuardedRun,
   doors: ReadonlyMap<string, string> | undefined,
 ): NodeJS.ProcessEnv => {
   const settings: GuardSettings = {
@@ -109,13 +129,13 @@ const environmentOf = (
     ...(refusedAddresses === undefined ? {} : { refusedAddresses }),
   };
   return {
-    PATH: [dirname(node), SYSTEM_PATH].join(delimiter),
+    PATH: [dirname(node), ...programFolders(), SYSTEM_PATH].join(delimiter),
     HOME: doors === undefined ? work : '/tmp',
     LANG: 'C.UTF-8',
     NODE_ENV: 'test',
     ...environment,
     ...variables,
-    NODE_OPTIONS: nodeOptions(environment['NODE_OPTIONS']),
+    NODE_OPTIONS: nodeOptions(environment['NODE_OPTIONS'], preloads),
     [GUARD_VARIABLE]: JSON.stringify(settings),
   };
 };
@@ -142,7 +162,7 @@ export const openGuard = async (request: GuardRequest): Promise<Guard> => {
     const { folder, args, layer } = run;
     const removal =
       layer === undefined ? [] : ['/bin/sh', '-c', REMOVE_GONE_FILES, repo, layer.gone];
-    const walls = wallsOf(request, emptyFile, envFiles, doors.folder, layer);
+    const walls = wallsOf(request, folder, emptyFile, envFiles, doors.folder, layer);
     return {
       program,
       args: [...walls, '--chdir', folder, '--', ...removal, node, ...args],

@@ -2,7 +2,7 @@
   "name": "@callmap/play-ts",
   "version": "0.0.0",
   "private": true,
-  "description": "The play engine of Callmap for the Jest tests of a TypeScript repo.",
+  "description": "The play engine of Callmap for the Jest and Vitest tests of a TypeScript repo.",
   "license": "MIT",
   "type": "module",
   "dependencies": {

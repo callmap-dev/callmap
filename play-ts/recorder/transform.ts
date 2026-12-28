@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import type { instrumented } from './instrument.ts';
-import { recorderSettings } from './settings.ts';
+import './idle-recorder.ts';
+import { isReviewed, load, withRecorder } from './repo-code.ts';
 
 export interface TransformSettings {
   /** The transform of the repo for these files. Without it, Jest runs the files as they are. */
@@ -28,33 +27,9 @@ interface TransformerModule extends Transformer {
   readonly createTransformer?: (options: unknown) => Transformer;
 }
 
-const load = createRequire(__filename);
-const { repo, reviewedFiles } = recorderSettings();
-const reviewed = new Set(JSON.parse(readFileSync(reviewedFiles, 'utf8')) as readonly string[]);
 const ownCode = ['transform.cjs', 'instrument.cjs'].map((name) =>
   readFileSync(load.resolve(`./${name}`)),
 );
-
-const withoutARecording = {
-  call: (_id: unknown, _names: unknown, _values: unknown, run: () => unknown): unknown => run(),
-  expecting: (expect: unknown): unknown => expect,
-};
-
-// Jest runs the global setup and a test environment of the repo through this transform too, and they run outside a test.
-Object.defineProperty(globalThis, '__callmap', { value: withoutARecording, configurable: true });
-
-const pathInRepo = (path: string): string | undefined =>
-  path.startsWith(`${repo}/`) && !path.includes('/node_modules/')
-    ? path.slice(repo.length + 1)
-    : undefined;
-
-const withRecorder = (text: string, path: string): string => {
-  const file = pathInRepo(path);
-  if (file === undefined || path.endsWith('.json')) return text;
-  // TypeScript takes a fifth of a second to load, and a run with a warm cache does not need it.
-  const module = load('./instrument.cjs') as { readonly instrumented: typeof instrumented };
-  return module.instrumented(file, text, reviewed.has(file));
-};
 
 const transformerOf = ({ original }: TransformSettings): Transformer => {
   if (original === undefined) return {};
@@ -78,7 +53,7 @@ export const createTransformer = (settings: TransformSettings): Transformer => {
           JSON.stringify([
             path,
             text,
-            reviewed.has(pathInRepo(path) ?? ''),
+            isReviewed(path),
             settings,
             options.configString,
             inner.getCacheKey?.(text, path, innerOptionsOf(options)),

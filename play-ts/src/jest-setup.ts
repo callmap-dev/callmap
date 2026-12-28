@@ -1,30 +1,14 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import type { TransformSettings } from '../recorder/transform.ts';
 import { recorderFile } from './engine-files.ts';
 import { EngineProblem } from './engine-problem.ts';
 import type { Guard } from './guard.ts';
-
-export interface JestModuleRules {
-  readonly moduleNameMapper: readonly (readonly [string, string | readonly string[]])[];
-  readonly modulePaths: readonly string[];
-}
-
-export interface JestSetup {
-  /** The program of the Jest that the repo installed. */
-  readonly program: string;
-  readonly folder: string;
-  readonly testRunner: string;
-  readonly rules: JestModuleRules;
-  /** The files of the repo that the config names, from the root of the repo. */
-  readonly setupFiles: ReadonlySet<string>;
-  /** The config of the repo with the recorder in it. */
-  readonly config: Readonly<Record<string, unknown>>;
-}
+import { readManifest } from './installed-packages.ts';
+import type { TestTool, TestToolRequest, VersionCommands } from './test-tool.ts';
 
 interface ProjectConfig {
-  readonly moduleNameMapper: JestModuleRules['moduleNameMapper'];
+  readonly moduleNameMapper: readonly (readonly [string, string | readonly string[]])[];
   readonly modulePaths?: readonly string[];
   readonly setupFiles: readonly string[];
   readonly testRunner: string;
@@ -61,45 +45,13 @@ const EACH_CODE_FILE = '\\.[cm]?[jt]sx?$';
 const isSet = (value: unknown): boolean =>
   value !== undefined && value !== null && !(Array.isArray(value) && value.length === 0);
 
-const versionOf = (manifest: string): string =>
-  (JSON.parse(readFileSync(manifest, 'utf8')) as { readonly version: string }).version;
-
-const packageManifest = (folder: string, name: string): string | undefined => {
-  try {
-    return createRequire(join(folder, 'package.json')).resolve(`${name}/package.json`);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'MODULE_NOT_FOUND') return undefined;
-    throw error;
-  }
-};
-
-/** The packages of a workspace can hold Jest and Vitest, and then the manifest of the package tells which one it uses. */
-const namesOnlyVitest = (folder: string): boolean => {
-  const manifest = join(folder, 'package.json');
-  if (!existsSync(manifest)) return false;
-  const { dependencies, devDependencies } = JSON.parse(readFileSync(manifest, 'utf8')) as Readonly<
-    Record<string, Readonly<Record<string, string>> | undefined>
-  >;
-  const names = Object.keys({ ...dependencies, ...devDependencies });
-  return names.includes('vitest') && !names.includes('jest');
-};
-
-const jestProgramIn = (folder: string): string => {
-  const jest = packageManifest(folder, 'jest');
-  if (namesOnlyVitest(folder) || (jest === undefined && packageManifest(folder, 'vitest')))
-    throw new EngineProblem(
-      `The tests in ${folder} are for Vitest, and the play engine plays only the tests of Jest.`,
-    );
-  if (jest === undefined)
-    throw new EngineProblem(
-      `There is no Jest in ${folder}. Install the packages of the repo, or name the folder that holds the tests.`,
-    );
-  const version = versionOf(jest);
+const jestProgramOf = (manifest: string): string => {
+  const { version = '' } = readManifest(manifest);
   if (Number.parseInt(version, 10) < OLDEST_JEST)
     throw new EngineProblem(
       `The repo has Jest ${version}, and the play engine needs Jest ${OLDEST_JEST} or later.`,
     );
-  return join(dirname(jest), 'bin', 'jest.js');
+  return join(dirname(manifest), 'bin', 'jest.js');
 };
 
 /** The code of the config can print too, so the answer of Jest is the block that starts and ends on its own line. */
@@ -161,12 +113,49 @@ const filesNamedIn = (repo: string, config: ProjectConfig): ReadonlySet<string> 
       .map((path) => relative(repo, path ?? '')),
   );
 
+const pathsBy =
+  ({ moduleNameMapper, modulePaths = [] }: ProjectConfig): TestTool['pathsOf'] =>
+  (name) => [
+    ...modulePaths.map((folder) => join(folder, name)),
+    ...moduleNameMapper.flatMap(([pattern, targets]) => {
+      const found = new RegExp(pattern).exec(name);
+      if (found === null) return [];
+      return [targets]
+        .flat()
+        .map((target) =>
+          target.replace(/\$(\d+)/g, (_all, index: string) => found[Number(index)] ?? ''),
+        );
+    }),
+  ];
+
+/** The code of the config can print too, so the answer is the line with the list. */
+const testListIn = (output: string): readonly string[] | undefined => {
+  const line = output.split('\n').findLast((one) => one === '[]' || one.startsWith('["'));
+  return line === undefined ? undefined : (JSON.parse(line) as readonly string[]);
+};
+
+const commandsWith =
+  (program: string, config: Readonly<Record<string, unknown>>) =>
+  (folder: string): VersionCommands => {
+    const configFile = join(folder, 'jest.json');
+    writeFileSync(configFile, JSON.stringify({ ...config, cacheDirectory: join(folder, 'cache') }));
+    const args = [program, '--config', configFile];
+    return {
+      listTestFiles: { args: [...args, '--listTests', '--json'] },
+      testFilesIn: testListIn,
+      runTestFile: (testFile) => ({
+        args: [...args, '--runInBand', '--silent', '--forceExit', '--runTestsByPath', testFile],
+      }),
+    };
+  };
+
 export const readJestSetup = async (
-  { repo, folder, testConfig }: { repo: string; folder: string; testConfig: string | undefined },
+  manifest: string,
+  { repo, folder, testConfig }: TestToolRequest,
   guard: Guard,
   note: (text: string) => void,
-): Promise<JestSetup> => {
-  const program = jestProgramIn(folder);
+): Promise<TestTool> => {
+  const program = jestProgramOf(manifest);
   const { output, errors } = await guard.runNode({
     folder,
     args: [program, '--showConfig', ...(testConfig === undefined ? [] : ['--config', testConfig])],
@@ -184,11 +173,11 @@ export const readJestSetup = async (
       `The Jest config chooses the test runner ${own.testRunner}, and the play engine plays only the tests of jest-circus.`,
     );
   return {
-    program,
+    name: 'Jest',
     folder,
     testRunner: own.testRunner,
-    rules: { moduleNameMapper: own.moduleNameMapper, modulePaths: own.modulePaths ?? [] },
     setupFiles: filesNamedIn(repo, own),
-    config: configWithRecorder(own, globalConfig),
+    pathsOf: pathsBy(own),
+    commandsIn: commandsWith(program, configWithRecorder(own, globalConfig)),
   };
 };

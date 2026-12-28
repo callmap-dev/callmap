@@ -27,6 +27,30 @@ export const JEST_FILES: Files = {
 `,
 };
 
+export const VITEST_FILES: Files = {
+  'package.json': JSON.stringify({
+    name: 'shop',
+    private: true,
+    devDependencies: { vitest: '*' },
+  }),
+  '.gitignore': 'node_modules\n.env\n',
+  'vitest.config.mts': `export default {
+  test: { globals: true, setupFiles: ['./vitest.setup.ts'] },
+};
+`,
+  'vitest.setup.ts': `import { vi } from 'vitest';
+
+vi.mock('node:os', () => ({ hostname: () => 'a-mock' }));
+`,
+};
+
+export type ToolName = 'Jest' | 'Vitest';
+
+export const TOOL_FILES: Readonly<Record<ToolName, Files>> = {
+  Jest: JEST_FILES,
+  Vitest: VITEST_FILES,
+};
+
 const write = (folder: string, files: Files): void => {
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });

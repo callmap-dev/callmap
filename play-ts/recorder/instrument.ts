@@ -95,13 +95,26 @@ const tracedCall = ({ id, callable }: NamedFunction, file: ts.SourceFile): reado
 
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-/** The whole check, such as `expect(total).not.toBe(3)`, when `node` is its `expect(total)`. */
-const wholeCheckOf = (node: ts.CallExpression): ts.CallExpression | undefined => {
-  let at: ts.Expression = node;
-  while (ts.isPropertyAccessExpression(at.parent) && at.parent.expression === at) at = at.parent;
+const OF_A_PROMISE = new Set(['then', 'catch', 'finally']);
+
+/** The call that ends `expect(total).not.toBe(3)`, when `node` is its `expect(total)`. */
+const nextCallOf = (node: ts.Expression): ts.CallExpression | undefined => {
+  let at = node;
+  while (
+    ts.isPropertyAccessExpression(at.parent) &&
+    at.parent.expression === at &&
+    !OF_A_PROMISE.has(at.parent.name.text)
+  )
+    at = at.parent;
   return at !== node && ts.isCallExpression(at.parent) && at.parent.expression === at
     ? at.parent
     : undefined;
+};
+
+/** A check of Vitest can go on after a call, such as `expect(cups).to.be.an('array').that.includes(2)`. */
+const wholeCheckOf = (node: ts.CallExpression): ts.CallExpression | undefined => {
+  const next = nextCallOf(node);
+  return next === undefined ? undefined : (wholeCheckOf(next) ?? next);
 };
 
 const isExpect = (node: ts.Node): node is ts.CallExpression =>

@@ -26,34 +26,43 @@ const settled = async (value: unknown): Promise<unknown> => {
   }
 };
 
-const watched = (matchers: object, value: unknown, place: CheckPlace): object =>
-  new Proxy(matchers, {
+type Held = object | ((...args: readonly unknown[]) => unknown);
+
+const isHeld = (value: unknown): value is Held =>
+  (typeof value === 'object' && value !== null) || typeof value === 'function';
+
+/** `owner` is the object that `held` is a method of. In Vitest a method can have checks of its own, such as `include.keys`. */
+const watched = (held: Held, owner: unknown, value: unknown, place: CheckPlace): object =>
+  new Proxy(held, {
     get: (target, name): unknown => {
-      const held = Reflect.get(target, name) as unknown;
-      if (typeof held === 'object' && held !== null) return watched(held, value, place);
-      if (typeof held !== 'function') return held;
-      return (...expected: readonly unknown[]): unknown => {
-        try {
-          const result = Reflect.apply(held, target, expected) as unknown;
-          if (!isPromise(result)) {
-            record(place, value);
-            return result;
-          }
-          return result.then(
-            async (answer) => {
-              record(place, await settled(value));
-              return answer;
-            },
-            async (error: unknown) => {
-              record(place, await settled(value), { error });
-              throw error;
-            },
-          );
-        } catch (error) {
-          record(place, value, { error });
-          throw error;
+      const inner = Reflect.get(target, name) as unknown;
+      return isHeld(inner) ? watched(inner, target, value, place) : inner;
+    },
+    apply: (target, _self, expected: readonly unknown[]): unknown => {
+      try {
+        const result = Reflect.apply(
+          target as (...args: readonly unknown[]) => unknown,
+          owner,
+          expected,
+        );
+        if (!isPromise(result)) {
+          record(place, value);
+          return isHeld(result) ? watched(result, target, value, place) : result;
         }
-      };
+        return result.then(
+          async (answer) => {
+            record(place, await settled(value));
+            return answer;
+          },
+          async (error: unknown) => {
+            record(place, await settled(value), { error });
+            throw error;
+          },
+        );
+      } catch (error) {
+        record(place, value, { error });
+        throw error;
+      }
     },
   });
 
@@ -61,4 +70,4 @@ const watched = (matchers: object, value: unknown, place: CheckPlace): object =>
 export const expecting =
   (expect: Expect, place: CheckPlace): Expect =>
   (value) =>
-    watched(expect(value), value, place);
+    watched(expect(value), undefined, value, place);

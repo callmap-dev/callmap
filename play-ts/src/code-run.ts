@@ -20,7 +20,7 @@ import {
 import type { RecorderSettings } from '../recorder/settings.ts';
 import { EngineProblem } from './engine-problem.ts';
 import type { Guard, Layer } from './guard.ts';
-import type { JestSetup } from './jest-setup.ts';
+import type { TestTool } from './test-tool.ts';
 
 export interface RecordedFile {
   readonly scenarios: readonly Scenario[];
@@ -44,7 +44,7 @@ export interface CodeRunRequest {
   readonly repo: string;
   readonly work: string;
   readonly guard: Guard;
-  readonly jest: JestSetup;
+  readonly tool: TestTool;
   readonly layer: Layer | undefined;
   readonly reviewedFiles: readonly string[];
 }
@@ -62,7 +62,7 @@ const linesOf = (path: string): readonly string[] =>
         .filter((line) => line !== '')
     : [];
 
-/** Jest can try a test again when it fails, and then the last try counts. */
+/** The test tool can try a test again when it fails, and then the last try counts. */
 const scenariosIn = (folder: string): readonly Scenario[] => [
   ...new Map(
     linesOf(join(folder, SCENARIOS_FILE)).map((line) => {
@@ -72,18 +72,12 @@ const scenariosIn = (folder: string): readonly Scenario[] => [
   ).values(),
 ];
 
-/** The code of the config can print too, so the answer is the line with the list. */
-const testListIn = (output: string): readonly string[] | undefined => {
-  const line = output.split('\n').findLast((one) => one === '[]' || one.startsWith('["'));
-  return line === undefined ? undefined : (JSON.parse(line) as readonly string[]);
-};
-
 export const openCodeRun = ({
   version,
   repo,
   work,
   guard,
-  jest,
+  tool,
   layer,
   reviewedFiles,
 }: CodeRunRequest): CodeRun => {
@@ -94,11 +88,7 @@ export const openCodeRun = ({
     rmSync(each, { recursive: true, force: true });
     mkdirSync(each, { recursive: true });
   }
-  const configFile = join(folder, 'jest.json');
-  writeFileSync(
-    configFile,
-    JSON.stringify({ ...jest.config, cacheDirectory: join(folder, 'cache') }),
-  );
+  const commands = tool.commandsIn(folder);
   const reviewedFilesFile = join(folder, 'reviewed-files.json');
   writeFileSync(reviewedFilesFile, JSON.stringify(reviewedFiles));
 
@@ -114,16 +104,13 @@ export const openCodeRun = ({
       runFolder,
       testFile,
       reviewedFiles: reviewedFilesFile,
-      testRunner: jest.testRunner,
+      testRunner: tool.testRunner,
       ...(onlyScenario === undefined ? {} : { onlyScenario }),
     };
     try {
       const { output, errors, isOverTime } = await guard.runNode({
-        folder: jest.folder,
-        args: [
-          ...[jest.program, '--config', configFile, '--runInBand', '--silent', '--forceExit'],
-          ...['--runTestsByPath', join(repo, testFile)],
-        ],
+        folder: tool.folder,
+        ...commands.runTestFile(join(repo, testFile)),
         layer,
         variables: { [RECORDER_VARIABLE]: JSON.stringify(settings) },
         refusedAddresses: join(runFolder, REFUSED_ADDRESSES_FILE),
@@ -144,14 +131,14 @@ export const openCodeRun = ({
     version,
     testFiles: async () => {
       const { output, errors } = await guard.runNode({
-        folder: jest.folder,
-        args: [jest.program, '--config', configFile, '--listTests', '--json'],
+        folder: tool.folder,
+        ...commands.listTestFiles,
         layer,
       });
-      const files = testListIn(output);
+      const files = commands.testFilesIn(output);
       if (files === undefined)
         throw new EngineProblem(
-          `Jest does not list the tests of the ${version} code. ${errors.trim()}`,
+          `${tool.name} does not list the tests of the ${version} code. ${errors.trim()}`,
         );
       return files.map((file) => relative(repo, file));
     },

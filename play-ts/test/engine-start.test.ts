@@ -1,4 +1,11 @@
-import { chmodSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { StartMessage } from '@callmap/play';
@@ -12,8 +19,8 @@ import {
   startMessageFor,
 } from './engine-process.ts';
 import type { EngineProcess } from './engine-process.ts';
-import { JEST_FILES, playRepo } from './play-repo.ts';
-import type { Files, PlayRepo } from './play-repo.ts';
+import { JEST_FILES, playRepo, TOOL_FILES, VITEST_FILES } from './play-repo.ts';
+import type { Files, PlayRepo, ToolName } from './play-repo.ts';
 
 const SMALL_REPO: Files = {
   ...JEST_FILES,
@@ -97,8 +104,15 @@ describe('an engine with no guard', () => {
   });
 });
 
+const SNAPSHOT_TEST = `it('adds', () => {
+  expect(3).toMatchInlineSnapshot();
+});
+`;
+
+const TOOLS: readonly ToolName[] = ['Jest', 'Vitest'];
+
 describe('a new inline snapshot in a run with no guard', () => {
-  it('does not change the files of the engine', async () => {
+  it.each(TOOLS)('changes no file of the engine or of the repo with %s', async (tool) => {
     const dist = dirname(cli);
     const texts = (): readonly string[] =>
       readdirSync(dist, { recursive: true, encoding: 'utf8' })
@@ -106,19 +120,17 @@ describe('a new inline snapshot in a run with no guard', () => {
         .map((name) => readFileSync(join(dist, name), 'utf8'));
     const before = texts();
     const base = {
-      ...SMALL_REPO,
-      'src/sum.test.ts': `it('adds', () => {\n  expect(3).toMatchInlineSnapshot();\n});\n`,
+      ...TOOL_FILES[tool],
+      'src/sum.test.ts': SNAPSHOT_TEST,
     };
-    const engine = started(
-      playRepo({ base }),
-      { acceptsNoGuard: true },
-      withPrograms('git', 'node'),
-    );
+    const repo = playRepo({ base });
+    const engine = started(repo, { acceptsNoGuard: true }, withPrograms('git', 'node'));
     await engine.ready();
     engine.closeInput();
     await engine.exitCode();
     expect(scenariosIn(engine, 'new')).toMatchObject([{ outcome: 'passed' }]);
     expect(texts()).toEqual(before);
+    expect(readFileSync(join(repo.folder, 'src/sum.test.ts'), 'utf8')).toBe(SNAPSHOT_TEST);
   });
 });
 
@@ -142,14 +154,47 @@ describe('the Node of the tests', () => {
 });
 
 describe('the setup of the tests', () => {
-  it('needs Jest', async () => {
+  it('needs Jest or Vitest', async () => {
     const repo = playRepo({ base: SMALL_REPO, hasPackages: false });
-    expect(await problemOf(started(repo))).toContain(`There is no Jest in ${repo.folder}.`);
+    expect(await problemOf(started(repo))).toContain(
+      `There is no Jest or Vitest in ${repo.folder}.`,
+    );
   });
 
-  it('cannot be Vitest', async () => {
-    const base = { ...SMALL_REPO, 'package.json': '{ "devDependencies": { "vitest": "4" } }' };
-    expect(await problemOf(started(playRepo({ base })))).toContain('are for Vitest');
+  it('cannot have a Vitest before 1.6', async () => {
+    const repo = playRepo({ base: SMALL_REPO, hasPackages: false });
+    const packages = join(repo.folder, 'node_modules', 'vitest');
+    mkdirSync(packages, { recursive: true });
+    writeFileSync(join(packages, 'package.json'), '{ "name": "vitest", "version": "1.5.3" }');
+    expect(await problemOf(started(repo))).toBe(
+      'The repo has Vitest 1.5.3, and the play engine needs Vitest 1.6 or later.',
+    );
+  });
+
+  it('cannot have a test runner of its own', async () => {
+    const base = {
+      ...VITEST_FILES,
+      'vitest.config.mts': `export default { test: { runner: './own-runner.ts' } };\n`,
+    };
+    expect(await problemOf(started(playRepo({ base })))).toMatch(
+      /^The Vitest config chooses the test runner .*own-runner\.ts,/,
+    );
+  });
+
+  it('is Vitest when the package names both and its test script names Vitest', async () => {
+    const manifest = {
+      scripts: { test: 'vitest run' },
+      devDependencies: { jest: '*', vitest: '*' },
+    };
+    const base = {
+      ...VITEST_FILES,
+      'package.json': JSON.stringify(manifest),
+      'src/tool.test.ts': `it('is Vitest', () => {\n  expect(process.env.VITEST).toBe('true');\n});\n`,
+    };
+    const engine = started(playRepo({ base }));
+    await engine.ready();
+    engine.closeInput();
+    expect(scenariosIn(engine, 'new')).toMatchObject([{ outcome: 'passed' }]);
   });
 
   it('can be in a folder of the repo, with a config of its own', async () => {

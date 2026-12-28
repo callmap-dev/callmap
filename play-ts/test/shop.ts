@@ -1,5 +1,5 @@
-import { JEST_FILES, playRepo } from './play-repo.ts';
-import type { PlayRepo } from './play-repo.ts';
+import { playRepo, TOOL_FILES } from './play-repo.ts';
+import type { PlayRepo, ToolName } from './play-repo.ts';
 
 const PRICE = `export const priceOf = (count: number): number => count * 10;
 `;
@@ -138,13 +138,29 @@ it.concurrent('asks for a price', async () => {
 `;
 
 /** It is not the environment of the config, because a comment in a test file chooses it. */
-const OWN_ENVIRONMENT = `const { TestEnvironment } = require('jest-environment-node');
+const OWN_ENVIRONMENTS: Readonly<
+  Record<ToolName, { readonly file: string; readonly text: string }>
+> = {
+  Jest: {
+    file: 'test/own-environment.cjs',
+    text: `const { TestEnvironment } = require('jest-environment-node');
 
 module.exports = class extends TestEnvironment {};
-`;
+`,
+  },
+  Vitest: {
+    file: 'src/own-environment.ts',
+    text: `const setup = () => ({ teardown: () => undefined });
+
+export default { name: 'own', transformMode: 'ssr', viteEnvironment: 'ssr', setup };
+`,
+  },
+};
 
 /** Its name comes first in the order of the letters, and it does not reach the change. */
-const ABOUT_TEST = `/** @jest-environment ./test/own-environment.cjs */
+const aboutTest = (
+  tool: ToolName,
+): string => `/** @${tool.toLowerCase()}-environment ./${OWN_ENVIRONMENTS[tool].file} */
 import { hostname } from 'node:os';
 import { shopName } from './about';
 
@@ -154,17 +170,18 @@ it('has a name', () => {
 });
 `;
 
-export const shopRepo = (): PlayRepo =>
+export const shopRepo = (tool: ToolName = 'Jest', hasPackages = true): PlayRepo =>
   playRepo({
+    hasPackages,
     base: {
-      ...JEST_FILES,
+      ...TOOL_FILES[tool],
       'src/about.ts': `export const shopName = () => 'corner shop';\n`,
-      'src/about.test.ts': ABOUT_TEST,
+      'src/about.test.ts': aboutTest(tool),
       'src/order.ts': ORDER,
       'src/price.ts': PRICE,
       'src/removed.ts': `export const removed = () => 1;\n`,
       'test/order.test.ts': ORDER_TEST.replace('costs 40', 'costs forty'),
-      'test/own-environment.cjs': OWN_ENVIRONMENT,
+      [OWN_ENVIRONMENTS[tool].file]: OWN_ENVIRONMENTS[tool].text,
       'test/price.test.ts': PRICE_TEST,
       'test/together.test.ts': TOGETHER_TEST,
     },

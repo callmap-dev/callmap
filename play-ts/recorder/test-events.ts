@@ -1,38 +1,27 @@
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { CircusTest, HandleTestEvent } from './circus.ts';
-import { refusedAddressReader } from './refused-addresses.ts';
-import { writeScenario } from './scenario-files.ts';
-import { scenarioNamesIn } from './scenario-names.ts';
+import { circusTestsIn } from './circus-tests.ts';
+import {
+  closeRecording,
+  finishScenario,
+  finishTestFile,
+  keepRefusedAddresses,
+} from './scenario-end.ts';
+import { scenarioNamesOf } from './scenario-names.ts';
 import type { ScenarioName } from './scenario-names.ts';
-import { FINISHED_FILE, recorderSettings } from './settings.ts';
-import { currentRecording, openRecording, useRecording } from './trace.ts';
+import { recorderSettings } from './settings.ts';
+import { openRecording, useRecording } from './trace.ts';
 import type { OpenRecording } from './trace.ts';
 
-const { runFolder, testFile, onlyScenario } = recorderSettings();
-const newRefusedAddresses = refusedAddressReader(runFolder);
+const { testFile, onlyScenario } = recorderSettings();
 
 const blocks: OpenRecording[] = [];
 let names: ReadonlyMap<CircusTest, ScenarioName> = new Map();
-
-const keepRefusedAddresses = (): void => {
-  for (const address of newRefusedAddresses()) currentRecording()?.refusedAddresses.add(address);
-};
-
-const finish = (test: CircusTest): void => {
-  const recording = currentRecording();
-  const name = names.get(test);
-  if (recording === undefined || name === undefined)
-    throw new Error(`Callmap has no recording of the test "${test.name}".`);
-  recording.isClosed = true;
-  writeScenario(runFolder, name, recording, test.errors);
-};
 
 export const handleTestEvent: HandleTestEvent = (event, { rootDescribeBlock }) => {
   keepRefusedAddresses();
   switch (event.name) {
     case 'run_start':
-      names = scenarioNamesIn(testFile, rootDescribeBlock);
+      names = scenarioNamesOf(testFile, circusTestsIn(testFile, rootDescribeBlock));
       for (const [test, { id }] of names) {
         // Tests that run at the same time would share one recording, so each one waits for its turn.
         test.concurrent = false;
@@ -41,7 +30,7 @@ export const handleTestEvent: HandleTestEvent = (event, { rootDescribeBlock }) =
       return;
     case 'run_finish':
       // Jest can still fail to save a snapshot after this, and each recording is complete.
-      writeFileSync(join(runFolder, FINISHED_FILE), '');
+      finishTestFile();
       return;
     case 'run_describe_start':
       blocks.push(openRecording(blocks.at(-1)));
@@ -58,17 +47,15 @@ export const handleTestEvent: HandleTestEvent = (event, { rootDescribeBlock }) =
       useRecording(openRecording(blocks.at(-1)));
       return;
     case 'test_fn_success':
-    case 'test_fn_failure': {
-      const recording = currentRecording();
-      if (recording !== undefined) recording.isClosed = true;
+    case 'test_fn_failure':
+      closeRecording();
       return;
-    }
     case 'test_skip':
     case 'test_todo':
       useRecording(blocks.at(-1));
       return;
     case 'test_done':
-      finish(event.test);
+      finishScenario(event.test, names.get(event.test), event.test.errors);
       useRecording(blocks.at(-1));
       return;
   }

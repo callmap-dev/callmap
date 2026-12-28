@@ -1,6 +1,6 @@
 import { mkdirSync, realpathSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { isAbsolute, join, relative } from 'node:path';
+import { join } from 'node:path';
 import type {
   CodeVersion,
   EngineToHostMessage,
@@ -14,16 +14,17 @@ import type { CodeRun } from './code-run.ts';
 import { EngineProblem, textOfError } from './engine-problem.ts';
 import { openGuard } from './guard.ts';
 import type { Guard } from './guard.ts';
-import { readJestSetup } from './jest-setup.ts';
-import type { JestSetup } from './jest-setup.ts';
+import { isInside } from './inside.ts';
 import { missingImportFinder } from './missing-imports.ts';
 import { importResolver } from './module-resolution.ts';
 import { textsAt, writeLayer } from './old-code.ts';
 import { oldTextsWithNewTests, testOfSnapshot } from './old-tests.ts';
+import { readTestTool } from './read-test-tool.ts';
 import { AS_ON_THE_DISK, viewOf } from './repo-view.ts';
 import type { Texts } from './repo-view.ts';
 import { isTestByName, reviewedFilesOf } from './reviewed-files.ts';
 import { inOrderOfDistance } from './test-order.ts';
+import type { TestTool } from './test-tool.ts';
 import { turnsOf } from './turns.ts';
 import type { Turns } from './turns.ts';
 import { userNodeIn } from './user-node.ts';
@@ -49,11 +50,6 @@ interface Folders {
 
 const MOST_WORKERS = 4;
 
-const isInside = (folder: string, path: string): boolean => {
-  const inner = relative(folder, path);
-  return inner === '' || (!inner.startsWith('..') && !isAbsolute(inner));
-};
-
 const realFolder = (path: string): string => {
   try {
     return realpathSync(path);
@@ -62,7 +58,7 @@ const realFolder = (path: string): string => {
   }
 };
 
-/** Jest and the graph document name each file by its real path. */
+/** The test tool and the graph document name each file by its real path. */
 const foldersOf = ({ repo, work, packageFolder }: StartMessage): Folders => {
   const root = realFolder(repo);
   const tests = realFolder(join(root, packageFolder));
@@ -86,6 +82,7 @@ export const engineOf = (
   const codes = new Map<CodeVersion, RecordedCode>();
   let guard: Guard | undefined;
   let turns: Turns = turnsOf(1);
+  let toolName: TestTool['name'] | undefined;
 
   const note = (text: string): void => {
     send({ kind: 'note', text });
@@ -108,14 +105,14 @@ export const engineOf = (
 
   const oldTexts = (
     { repo }: Folders,
-    { rules, setupFiles }: JestSetup,
+    tool: TestTool,
     newTestFiles: readonly string[],
     old: Texts,
   ): Texts => {
     const testFiles = new Set(newTestFiles);
     const isTest = (path: string): boolean =>
-      isTestByName(path) || setupFiles.has(path) || testFiles.has(testOfSnapshot(path));
-    const findMissing = missingImportFinder(importResolver(repo, rules));
+      isTestByName(path) || tool.setupFiles.has(path) || testFiles.has(testOfSnapshot(path));
+    const findMissing = missingImportFinder(importResolver(repo, tool));
     const { texts, kept } = oldTextsWithNewTests(repo, old, isTest, findMissing);
     for (const { path, reason } of kept)
       note(
@@ -137,12 +134,13 @@ export const engineOf = (
     const { repo, work } = folders;
     const opened = await guardFor(folders);
     turns = turnsOf(workersFor(opened));
-    const jest = await readJestSetup(
+    const tool = await readTestTool(
       { repo, folder: folders.packageFolder, testConfig: message.testConfig },
       opened,
       note,
     );
-    const shared = { repo, work, guard: opened, jest };
+    toolName = tool.name;
+    const shared = { repo, work, guard: opened, tool };
     const newTestFiles = await addCode(
       openCodeRun({
         ...shared,
@@ -154,7 +152,7 @@ export const engineOf = (
     if (opened.problem !== undefined) return newTestFiles;
 
     const old = textsAt(repo, message.base);
-    const texts = oldTexts(folders, jest, newTestFiles, old);
+    const texts = oldTexts(folders, tool, newTestFiles, old);
     const oldTestFiles = await addCode(
       openCodeRun({
         ...shared,
@@ -167,7 +165,7 @@ export const engineOf = (
       [...new Set([...newTestFiles, ...oldTestFiles])],
       new Set(old.keys()),
       [viewOf(repo, AS_ON_THE_DISK), viewOf(repo, texts)],
-      importResolver(repo, jest.rules),
+      importResolver(repo, tool),
     );
   };
 
@@ -183,7 +181,10 @@ export const engineOf = (
     send({ kind: 'state', phase: 'reading', testFiles: { done: 0, all: 0 } });
     const testFiles = await read();
     const all = testFiles.length;
-    if (all === 0) note(`Jest finds no test in ${message.packageFolder || 'the repo'}.`);
+    if (all === 0)
+      note(
+        `${toolName ?? 'The test tool'} finds no test in ${message.packageFolder || 'the repo'}.`,
+      );
     let done = 0;
     send({ kind: 'state', phase: 'recording', testFiles: { done, all } });
     await Promise.all(

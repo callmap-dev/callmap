@@ -10,7 +10,7 @@ export interface KeptTest {
 
 const SNAPSHOT = /(^|\/)__snapshots__\/(.*)\.snap$/;
 
-/** Jest keeps the snapshots of `a/b.test.ts` in `a/__snapshots__/b.test.ts.snap`. */
+/** Jest and Vitest keep the snapshots of `a/b.test.ts` in `a/__snapshots__/b.test.ts.snap`. */
 export const testOfSnapshot = (path: string): string => path.replace(SNAPSHOT, '$1$2');
 
 const reasonOf = ({ target, names }: MissingImport): string =>

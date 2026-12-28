@@ -1,4 +1,4 @@
-/** What the engine tells the code that runs inside Jest. It travels as JSON in one variable. */
+/** What the engine tells the code that runs inside Jest or Vitest. It travels as JSON in one variable. */
 export interface RecorderSettings {
   readonly repo: string;
   /** The folder of this one run. The recorder writes its files there. */
@@ -6,6 +6,7 @@ export interface RecorderSettings {
   readonly testFile: string;
   /** The JSON list of the files whose functions become steps, from the root of the repo. */
   readonly reviewedFiles: string;
+  /** The module that the runner of Callmap builds on: the test runner of Jest, or the one of Vitest. */
   readonly testRunner: string;
   readonly onlyScenario?: string;
 }

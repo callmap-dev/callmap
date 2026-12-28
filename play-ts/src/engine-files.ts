@@ -8,13 +8,14 @@ export const ENGINE_FOLDERS: readonly string[] = [
 ];
 
 /**
- * Jest leaves out each frame of `node_modules` when it looks for the test file in a stack. Without
- * that it writes a new inline snapshot into the recorder.
+ * Jest and Vitest leave out each frame of `node_modules` when they look for the test file in a stack. Without
+ * that they write a new inline snapshot into the recorder.
  */
 export const RECORDER_FOLDER = join('node_modules', 'callmap-recorder');
 
-export type RecorderPart = 'guard' | 'recorder' | 'runner' | 'transform';
+export type RecorderPart =
+  'guard' | 'idle-recorder' | 'recorder' | 'runner' | 'transform' | 'vitest-host';
 
-/** Jest and Node load these files by their path. */
+/** Jest, Vitest and Node load these files by their path. */
 export const recorderFile = (part: RecorderPart): string =>
   join(import.meta.dirname, RECORDER_FOLDER, `${part}.cjs`);
