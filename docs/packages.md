@@ -9,6 +9,7 @@ The core packages read data, and never read source code or a filesystem. See ADR
 | `@callmap/review-input`   | The review input in the data block of the reader page: its type, its format version, the escape rule, the packed sources, and the read and the write of the data block |
 | `@callmap/scope`          | The scope globs, the test globs and the language file rules that every walk of a repo shares                                                                                               |
 | `@callmap/editor-link`    | The editor link that opens a file at a line                                                                                                                                |
+| `@callmap/play`           | The messages between the extension and a play engine, the recording of a scenario, and the comparison of 2 recordings without the noise |
 
 The reader page has a package of its own.
 
@@ -41,12 +42,15 @@ The distribution `callmap-go` is the Go module `github.com/callmap-dev/callmap/c
 
 ## The VS Code extension
 
-The extension lives in `callmap-vscode/`, an npm workspace of the repo. It carries both distributions and starts them as review engines, as ADR-0047 records. It holds no language knowledge.
+The extension lives in `callmap-vscode/`, an npm workspace of the repo. It carries both distributions and starts them as review engines, as ADR-0047 records. It also carries the play engine from `play-ts/`, as ADR-0048 records. It holds no language knowledge.
 
-- `src/changed-languages.ts` finds the languages that the branch changed, with the git code and the language rules of `callmap-ts`.
+- `src/changed-languages.ts` finds the base, the changed files and the languages that the branch changed, with the git code and the language rules of `callmap-ts`.
 - `src/engine.ts` starts a review engine with `review --print-input` and reads the review input.
 - `src/callmap.ts` holds the commands. `src/function-list.ts` holds the function list, and `src/review-maps.ts` holds the maps.
-- `build.ts` bundles the extension into one file, and puts the page template and both distributions next to it.
+- `src/scenarios.ts` holds the commands of the tests. `src/play-engine.ts` starts a play engine and talks with it, and `src/play-settings.ts` reads the settings.
+- `src/test-run.ts` keeps the scenarios of one run and compares them. `src/scenario-rows.ts` makes the rows of the scenario list, `src/scenario-items.ts` gives each row its text and its icon, and `src/scenario-list.ts` is the view.
+- `src/step-documents.ts` opens the old and the new values of a step in the diff editor.
+- `build.ts` bundles the extension into one file, and puts the page template, both distributions and the play engine next to it. `callmap-ts` and the play engine share one copy of `typescript`.
 
 The page finds out in `packages/reader-page/page/webview-host.ts` that it runs in VS Code. `page/page-messages.ts` holds each message between the page and the extension.
 

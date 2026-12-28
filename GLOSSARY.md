@@ -231,11 +231,11 @@ _Avoid_: context function, related function
 ### Play
 
 **Extension**:
-The VS Code extension that shows the review and the play engine. ADR-0045 makes it the only product. It shows the review now, and the play engine is not built yet. The distributions still ship the review too.
+The VS Code extension that shows the review and the play engine. ADR-0045 makes it the only product. It shows the review, and the scenarios of a play engine. The distributions still ship the review too.
 _Avoid_: plugin, add-on
 
 **Play engine**:
-The process that the extension starts for one language. It runs the tests of the repo, records each one and plays it again with a plan. It has no page. ADR-0045 records it.
+The process that the extension starts for one language. It runs the tests of the repo on the old code and on the new code, records each one, and plays one again when the extension asks. It has no page. The first one plays the Jest tests of a TypeScript or JavaScript repo. It does not take a plan yet. ADR-0045 and ADR-0048 record it.
 _Avoid_: playground, runner, server
 
 **Scenario**:
@@ -243,12 +243,36 @@ One case that a test of the repo gives, with its name, its inputs and its expect
 _Avoid_: flow, test case, story
 
 **Recording**:
-What the play engine keeps of one run of a scenario: its steps, its HTTP requests, its SQL statements, its checks and the rows of its tables.
+What the play engine keeps of one run of a scenario: its steps and its checks. A later version also keeps its HTTP requests, its SQL statements and the rows of its tables.
 _Avoid_: trace, log, snapshot
 
 **Step**:
 One call of a function in a recording, with its inputs and its result. A step has the id of its function in the call graph. A step never adds a call to the call graph.
 _Avoid_: frame, span, event
+
+**Check**:
+One comparison that a test makes, with its source text, its value and, when it fails, the reason.
+_Avoid_: assertion, expectation
+
+**Old code**, **new code**:
+The 2 versions that a play engine runs. The old code is the base of the review. The new code is the working tree, with its uncommitted changes. The old code runs the new tests where it can.
+_Avoid_: before and after, left and right
+
+**Comparison**:
+One tree with the steps of a recording of the old code and of a recording of the new code, and the checks that fail in one version only. A step in it has a mark when it differs or when only one version has it.
+_Avoid_: diff, delta
+
+**Difference**:
+One place where a step has another value in the new code, with its path, its old value and its new value, such as `result.total`.
+_Avoid_: change, mismatch
+
+**Noise**:
+What differs between 2 runs of the same code, such as a time, a random id or the order of parallel calls. A comparison leaves it out.
+_Avoid_: flakiness, false positive
+
+**Guard**:
+What keeps the code of a repo away from the disk and the network while the play engine runs it. The code cannot write to the repo, and it reaches only the addresses that the user allows.
+_Avoid_: sandbox, jail
 
 **Plan**:
 The changes of the user for one new run of a scenario: the seed statements, the request values and the calls that must fail.

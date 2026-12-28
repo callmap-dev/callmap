@@ -29,7 +29,7 @@ callmap-go review
 
 The page opens in your browser. If the branch also has files in another language, the command prints a line that names the distribution for them. The [callmap-ts](callmap-ts/README.md) and [callmap-go](callmap-go/README.md) READMEs describe each distribution.
 
-To read the review in VS Code on Linux, next to your files, build the [Callmap extension](callmap-vscode/README.md). It carries both distributions.
+To read the review in VS Code on Linux, next to your files, build the [Callmap extension](callmap-vscode/README.md). It carries both distributions. It also runs the Jest tests of a repo and shows what each call does in the old and the new code.
 
 The npm package `@callmap/cli` with the command `callmap` is deprecated. Use `callmap-ts` in its place.
 

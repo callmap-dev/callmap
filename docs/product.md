@@ -11,8 +11,8 @@ AI writes code faster than an engineer can review it. Callmap does not replace r
 - User: the owner first, an engineer who reviews AI-written code every day on TypeScript and Go repos.
 - Daily trigger: the review of a branch, a pull request or a merge request.
 - Second use: reading any part of a repo by its calls, from the same page.
-- Second job, not built yet: to understand what the code does. The play engine runs the tests of the repo and shows each call with its real values. See ADR-0045 and issue 94.
-- Product: a VS Code extension. It shows the review now, and later it takes over the review from the CLI and its HTML page.
+- Second job: to understand what the code does. The play engine runs the tests of the repo and shows each call with its real values. The first part is built, for Jest. See ADR-0045, ADR-0048 and issue 94.
+- Product: a VS Code extension. It shows the review and the scenarios now, and later it takes over the review from the CLI and its HTML page.
 - Platform: Linux only.
 - No AI in the call graph. Static rules, the type checker of the language, prove every function and every call with no guess. So the same code always gives the same page.
 
@@ -35,13 +35,14 @@ Each distribution reads only the files of its own language, so its user needs no
 
 ## The VS Code extension
 
-The review is built, as ADR-0047 records. The play engine and the points about it below are planned. The extension becomes the only product.
+The review is built, as ADR-0047 records. The play engine for Jest and the comparison of the old and the new code are built, as ADR-0048 records. The other points below are planned. The extension becomes the only product.
 
 - **The review:** the extension shows the call graph of the branch in a tab, and a function opens its real file next to it.
 - **The play engine:** a process for each language that the extension starts. It runs the tests of the repo and records each one as a scenario. It has no page.
-- **What if:** the user changes a row, a seed statement or a request value, or makes a call fail, and plays the scenario again.
-- **A change of the code:** the engine plays each scenario on the old and the new code, and marks what differs.
+- **What if, planned:** the user changes a row, a seed statement or a request value, or makes a call fail, and plays the scenario again.
+- **A change of the code:** the engine plays each scenario on the old and the new code, and the extension marks what differs. It leaves out what differs in each run, such as a time or a random id.
 - **The guard:** the code that runs cannot write to the repo, and it reaches only the addresses that the user names.
+- **Planned for the play engine:** Go, SQL statements, HTTP requests and change notes.
 
 ## Languages
 
