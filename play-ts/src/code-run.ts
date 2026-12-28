@@ -27,6 +27,8 @@ export interface RecordedFile {
   readonly scenarios: readonly Scenario[];
   /** Why the file did not run to its end. */
   readonly problem: string | undefined;
+  /** Each one has its protocol before it. */
+  readonly refusedAddresses: readonly string[];
 }
 
 /** One version of the code that is ready to run its tests. */
@@ -73,8 +75,12 @@ const outputOf = (errors: string, output: string): string =>
     .trim()
     .slice(0, SHOWN_OUTPUT);
 
-const refusedAddressesIn = (folder: string): string => {
-  const addresses = [...new Set(linesOf(join(folder, REFUSED_ADDRESSES_FILE)))];
+const refusedAddressesIn = (folder: string): readonly string[] => [
+  ...new Set(linesOf(join(folder, REFUSED_ADDRESSES_FILE))),
+];
+
+const refusalIn = (folder: string): string => {
+  const addresses = refusedAddressesIn(folder);
   if (addresses.length === 0) return '';
   return `The guard refused ${addresses.join(', ')}, because the settings do not allow it.\n`;
 };
@@ -137,7 +143,7 @@ export const openCodeRun = ({
         ? `It took more than ${LIMIT_MS / 1000} seconds.`
         : existsSync(join(runFolder, FINISHED_FILE))
           ? undefined
-          : `${refusedAddressesIn(runFolder)}${outputOf(errors, output)}`;
+          : `${refusalIn(runFolder)}${outputOf(errors, output)}`;
       return read(runFolder, problem);
     } finally {
       rmSync(runFolder, { recursive: true, force: true });
@@ -164,7 +170,7 @@ export const openCodeRun = ({
         const scenarios = scenariosIn(runFolder);
         for (const { id } of scenarios)
           renameSync(join(runFolder, recordingFileOf(id)), join(recordings, recordingFileOf(id)));
-        return { scenarios, problem };
+        return { scenarios, problem, refusedAddresses: refusedAddressesIn(runFolder) };
       }),
     recordingOf: (scenario) => readRecording(join(recordings, recordingFileOf(scenario))),
     play: ({ id, file }) =>

@@ -62,6 +62,8 @@ export interface StateMessage {
   readonly phase: 'reading' | 'recording' | 'ready' | 'failed';
   readonly testFiles: { readonly done: number; readonly all: number };
   readonly problem?: string;
+  /** The addresses of this machine that the guard refused, when the tests can stop because of that. */
+  readonly refusedAddresses?: readonly string[];
 }
 
 /** The scenarios of one test file. The engine sends it when the file has run. */

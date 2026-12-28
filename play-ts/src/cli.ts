@@ -5,7 +5,7 @@ import type { EngineToHostMessage } from '@callmap/play';
 import { killChildProcesses } from './child-processes.ts';
 import { engineOf } from './engine.ts';
 import type { Engine } from './engine.ts';
-import { textOfError } from './engine-problem.ts';
+import { EngineProblem, textOfError } from './engine-problem.ts';
 import { readHostMessage } from './host-messages.ts';
 
 let engine: Engine | undefined;
@@ -23,7 +23,11 @@ const send = (message: EngineToHostMessage): void => {
 };
 
 const fail = (error: unknown): void => {
-  send({ kind: 'state', phase: 'failed', testFiles, problem: textOfError(error) });
+  const refusedAddresses = error instanceof EngineProblem ? error.refusedAddresses : [];
+  send({
+    ...{ kind: 'state', phase: 'failed', testFiles, problem: textOfError(error) },
+    ...(refusedAddresses.length === 0 ? {} : { refusedAddresses }),
+  });
   stop(1);
 };
 

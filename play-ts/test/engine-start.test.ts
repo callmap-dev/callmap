@@ -332,7 +332,9 @@ export default () =>
       'vitest.config.mts': `export default { test: { globals: true, globalSetup: './global.ts' } };\n`,
     };
     const engine = started(playRepo({ base }));
-    const problem = await problemOf(engine);
+    const { problem, refusedAddresses } = await failureOf(engine);
+    expect(await engine.exitCode()).toBe(1);
+    expect(refusedAddresses).toEqual(['127.0.0.1:5432']);
     expect(problem).toMatch(
       /^The first 5 test files stopped with the same problem, so the engine stopped\. The guard refused tcp 127\.0\.0\.1:5432, because the settings do not allow it\.\nError: no database$/,
     );

@@ -52,6 +52,9 @@ interface Folders {
 const MOST_WORKERS = 4;
 const MOST_FILES_WITH_ONE_PROBLEM = 5;
 
+/** The guard gives each name of this machine as one address. */
+const REFUSAL_ON_THIS_MACHINE = /^tcp (127\.0\.0\.1:\d+)$/;
+
 const withoutStack = (problem: string): string => problem.replace(/\n\s+at [^]*$/, '');
 
 const countOfFiles = (count: number): string =>
@@ -90,6 +93,7 @@ export const engineOf = (
   let guard: Guard | undefined;
   let turns: Turns = turnsOf(1);
   const problems: string[] = [];
+  const refused = new Set<string>();
 
   const note = (text: string): void => {
     send({ kind: 'note', text });
@@ -214,6 +218,7 @@ export const engineOf = (
       ended === 1
         ? `The test file does not run. ${problem}`
         : `The first ${countOfFiles(ended)} stopped with the same problem, so the engine stopped. ${problem}`,
+      [...refused].flatMap((refusal) => REFUSAL_ON_THIS_MACHINE.exec(refusal)?.[1] ?? []),
     );
   };
 
@@ -224,6 +229,7 @@ export const engineOf = (
     if (problem !== undefined) {
       note(`${file} did not run to its end on the ${run.version} code. ${problem}`);
       if (run.version === 'new') problems.push(problem);
+      for (const address of recorded.refusedAddresses) refused.add(address);
     }
     send({
       ...{ kind: 'scenarios', version: run.version, file, scenarios: recorded.scenarios },

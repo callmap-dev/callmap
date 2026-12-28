@@ -11,7 +11,7 @@ import { branchChangeOf } from './changed-languages.ts';
 import type { BranchChange } from './changed-languages.ts';
 import { startPlayEngine, STOPPED } from './play-engine.ts';
 import type { PlayEngine, PlayEngines } from './play-engine.ts';
-import { playSettingsOf } from './play-settings.ts';
+import { allowAddresses, playSettingsOf } from './play-settings.ts';
 import { SCENARIO_LIST_VIEW, scenarioListOf } from './scenario-list.ts';
 import { runsChangedCode } from './scenario-rows.ts';
 import type { ReviewedFunctions, StepRow } from './scenario-rows.ts';
@@ -125,9 +125,11 @@ export const scenariosOf = ({
     folder: string,
     { root, base, files }: BranchChange,
     { foldersOf }: PlayEngine,
+    earlier: StartMessage | undefined,
   ): Promise<StartMessage | undefined> => {
     const { packageFolder, ...settings } = playSettingsOf(folder, root);
-    const picked = packageFolder ?? (await pickedFolderOf(foldersOf(root, files)));
+    const again = earlier?.repo === root ? earlier.packageFolder : undefined;
+    const picked = packageFolder ?? again ?? (await pickedFolderOf(foldersOf(root, files)));
     if (picked === undefined) return undefined;
     return {
       kind: 'start',
@@ -139,7 +141,29 @@ export const scenariosOf = ({
     };
   };
 
-  const startRun = (number: number, engine: PlayEngine, message: StartMessage): void => {
+  const offerToAllow = async (
+    folder: string,
+    message: StartMessage,
+    problem: string,
+    addresses: readonly string[],
+  ): Promise<void> => {
+    const button = `Allow ${addresses.join(', ')} and run again`;
+    if ((await window.showErrorMessage(problem, button)) !== button) return;
+    try {
+      await allowAddresses(folder, addresses);
+    } catch (error) {
+      onError(error);
+      return;
+    }
+    await runTests(message);
+  };
+
+  const startRun = (
+    folder: string,
+    number: number,
+    engine: PlayEngine,
+    message: StartMessage,
+  ): void => {
     const isShown = (): boolean => number === runs;
     const run = testRunOf({
       start: (events) => startPlayEngine(engine, message, events),
@@ -155,10 +179,12 @@ export const scenariosOf = ({
     list.showRun({ number, run });
     void window.withProgress({ location: { viewId: SCENARIO_LIST_VIEW } }, () => run.finished);
     void run.finished.then(() => {
-      const { phase, problem } = run.state();
+      const { phase, problem = '', refusedAddresses } = run.state();
       if (!isShown()) return;
       setRunning(false);
-      if (phase === 'failed') onError(new Error(problem));
+      if (phase !== 'failed') return;
+      if (refusedAddresses.length === 0) onError(new Error(problem));
+      else void offerToAllow(folder, message, problem, refusedAddresses);
     });
   };
 
@@ -167,7 +193,7 @@ export const scenariosOf = ({
     current = undefined;
   };
 
-  const runTests = async (): Promise<void> => {
+  const runTests = async (earlier?: StartMessage): Promise<void> => {
     stopCurrent();
     runs += 1;
     const number = runs;
@@ -178,7 +204,7 @@ export const scenariosOf = ({
       const folder = await reviewedFolder();
       const change = branchChangeOf(folder, { withTests: true });
       const { distribution, engine } = playedLanguageOf(change, playEngines);
-      const message = await startMessageOf(folder, change, engine);
+      const message = await startMessageOf(folder, change, engine, earlier);
       if (number !== runs) return;
       if (message === undefined) {
         setRunning(false);
@@ -188,7 +214,7 @@ export const scenariosOf = ({
       played = distribution;
       readReview();
       onRun(folder);
-      startRun(number, engine, message);
+      startRun(folder, number, engine, message);
     } catch (error) {
       if (number !== runs) return;
       setRunning(false);
@@ -235,7 +261,7 @@ export const scenariosOf = ({
     log,
     list,
     documents,
-    commands.registerCommand('callmap.runTests', runTests),
+    commands.registerCommand('callmap.runTests', () => runTests()),
     commands.registerCommand('callmap.stopTests', stopTests),
     commands.registerCommand('callmap.showStep', showStep),
     commands.registerCommand('callmap.compareStep', compareStep),

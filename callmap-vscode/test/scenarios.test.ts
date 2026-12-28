@@ -290,6 +290,17 @@ const showOneDifference = async (): Promise<void> => {
   await untilMessage('Something differs in 1 of 1 scenario.');
 };
 
+const PROBLEM = 'The guard refused tcp 127.0.0.1:5432.';
+const ALLOWED = 'callmap.play.allowedAddresses';
+const refuse = async (): Promise<void> => {
+  await startTests();
+  say({ ...stateOf('failed'), problem: PROBLEM, refusedAddresses: ['127.0.0.1:5432'] });
+};
+const untilStartedAgain = (): Promise<void> =>
+  untilShown(() => {
+    expect(received()).toHaveLength(2);
+  });
+
 describe('the tests', () => {
   it('do not run before the user asks for it, also after a review', async () => {
     showView();
@@ -395,6 +406,21 @@ describe('the folder of the tests', () => {
     await startTests();
     expect(editor.quickPicks).toEqual([['src', 'The root of the repo']]);
     expect(received()[0]).toMatchObject({ packageFolder: '' });
+  });
+
+  it('is the same one when the user allows an address and runs the tests again', async () => {
+    addPackage('src', 'vitest');
+    addPackage('', 'jest');
+    editor.pick = 'src';
+    editor.settings = { ...editor.settings, [ALLOWED]: ['127.0.0.1:6379'] };
+    editor.pressesButton = true;
+    await refuse();
+    await untilStartedAgain();
+    expect(editor.buttons).toContainEqual(['Allow 127.0.0.1:5432 and run again']);
+    const value = ['127.0.0.1:6379', '127.0.0.1:5432'];
+    expect(editor.savedSettings).toEqual([{ name: ALLOWED, value, target: 1 }]);
+    expect(received()[1]).toMatchObject({ packageFolder: 'src', allowedAddresses: value });
+    expect(editor.quickPicks).toHaveLength(1);
   });
 
   it('stays open when the user closes the question, and no test runs', async () => {
@@ -800,6 +826,26 @@ describe('an engine that fails', () => {
     await untilShown(() => {
       expect(editor.errors).toEqual(['spawn /no/such/engine ENOENT']);
     });
+  });
+});
+
+describe('an address that the guard refused', () => {
+  it('goes to the settings of the repo when the repo has the list, because that list wins', async () => {
+    editor.repoSettings = { [ALLOWED]: ['127.0.0.1:6379'] };
+    editor.pressesButton = true;
+    await refuse();
+    await untilStartedAgain();
+    expect(editor.savedSettings).toMatchObject([{ target: 2 }]);
+  });
+
+  it('stays refused when the user closes the error', async () => {
+    await refuse();
+    await untilMessage(PROBLEM);
+    await untilShown(() => {
+      expect(editor.errors).toEqual([PROBLEM]);
+    });
+    expect(editor.savedSettings).toEqual([]);
+    expect(received()).toHaveLength(1);
   });
 });
 

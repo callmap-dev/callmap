@@ -51,6 +51,8 @@ export class TreeItem {
   }
 }
 
+export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;
+
 export const ViewColumn = {
   One: 1,
   Two: 2,
@@ -150,6 +152,17 @@ const freshEditor = () => ({
   diffs: [] as OpenedDiff[],
   contexts: new Map<string, unknown>(),
   settings: {} as Readonly<Record<string, unknown>>,
+  /** The settings that come from the repo, and not from the user. */
+  repoSettings: {} as Readonly<Record<string, unknown>>,
+  savedSettings: [] as {
+    readonly name: string;
+    readonly value: unknown;
+    readonly target: number;
+  }[],
+  /** The buttons of each error. */
+  buttons: [] as (readonly string[])[],
+  /** The person presses the first button of the next error. */
+  pressesButton: false,
   quickPicks: [] as (readonly string[])[],
   /** What the person picks in the next quick pick. With no text, the person closes it. */
   pick: undefined as string | undefined,
@@ -261,9 +274,12 @@ export const window = {
       dispose: () => undefined,
     };
   },
-  showErrorMessage: (message: string) => {
+  showErrorMessage: (message: string, ...buttons: readonly string[]) => {
     editor.errors.push(message);
-    return Promise.resolve(undefined);
+    editor.buttons.push(buttons);
+    const presses = editor.pressesButton && buttons.length > 0;
+    if (presses) editor.pressesButton = false;
+    return Promise.resolve(presses ? buttons[0] : undefined);
   },
   showInformationMessage: (message: string) => {
     editor.information.push(message);
@@ -291,9 +307,17 @@ export const workspace = {
   getConfiguration: (section: string) => ({
     get: (name: string) => {
       const key = `${section}.${name}`;
-      return key in editor.settings
-        ? editor.settings[key]
-        : contributes.configuration.properties[key]?.default;
+      const held = { ...editor.settings, ...editor.repoSettings };
+      return key in held ? held[key] : contributes.configuration.properties[key]?.default;
+    },
+    inspect: (name: string) => ({ workspaceValue: editor.repoSettings[`${section}.${name}`] }),
+    update: (name: string, value: unknown, target: number) => {
+      const key = `${section}.${name}`;
+      editor.savedSettings.push({ name: key, value, target });
+      if (target === ConfigurationTarget.Global)
+        editor.settings = { ...editor.settings, [key]: value };
+      else editor.repoSettings = { ...editor.repoSettings, [key]: value };
+      return Promise.resolve();
     },
   }),
   registerTextDocumentContentProvider: (

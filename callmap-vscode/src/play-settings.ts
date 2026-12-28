@@ -1,9 +1,10 @@
 import { posix } from 'node:path';
-import { Uri, workspace } from 'vscode';
+import { ConfigurationTarget, Uri, workspace } from 'vscode';
 import type { StartMessage } from '@callmap/play';
 import { repoFileOf } from './repo-file.ts';
 
 const SECTION = 'callmap.play';
+const ALLOWED_ADDRESSES = 'allowedAddresses';
 
 export type PlaySettings = Pick<
   StartMessage,
@@ -33,6 +34,27 @@ const packageFolderOf = (root: string, setting: string): string => {
   return folder;
 };
 
+/**
+ * Adds the addresses to the list that the editor uses now. That is the one of the user when the
+ * repo has none, because a file of settings in the repo is a change for the whole team.
+ */
+export const allowAddresses = async (
+  folder: string,
+  addresses: readonly string[],
+): Promise<void> => {
+  const settings = workspace.getConfiguration(SECTION, Uri.file(folder));
+  const allowed = settings.get<readonly string[]>(ALLOWED_ADDRESSES, []);
+  const held = settings.inspect(ALLOWED_ADDRESSES);
+  const repoTarget = held?.workspaceValue === undefined ? undefined : ConfigurationTarget.Workspace;
+  const target =
+    held?.workspaceFolderValue === undefined ? repoTarget : ConfigurationTarget.WorkspaceFolder;
+  await settings.update(
+    ALLOWED_ADDRESSES,
+    [...new Set([...allowed, ...addresses])],
+    target ?? ConfigurationTarget.Global,
+  );
+};
+
 /** Reads the settings `callmap.play`. VS Code only warns about a value of a wrong type, so a wrong type is an error here. */
 export const playSettingsOf = (folder: string, root: string): PlaySettings => {
   const settings = workspace.getConfiguration(SECTION, Uri.file(folder));
@@ -47,7 +69,7 @@ export const playSettingsOf = (folder: string, root: string): PlaySettings => {
     ...(packageFolder === '' ? {} : { packageFolder: packageFolderOf(root, packageFolder) }),
     ...(testConfig === '' ? {} : { testConfig }),
     environment: valueOf('environment', 'an object with texts', isTextByName),
-    allowedAddresses: valueOf('allowedAddresses', 'a list of texts', isTextList),
+    allowedAddresses: valueOf(ALLOWED_ADDRESSES, 'a list of texts', isTextList),
     runsAllTests: valueOf('runAllTests', 'true or false', isFlag),
     acceptsNoGuard: valueOf('acceptNoGuard', 'true or false', isFlag),
   };

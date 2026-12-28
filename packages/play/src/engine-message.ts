@@ -86,6 +86,7 @@ const MESSAGES: Readonly<Record<EngineToHostMessage['kind'], Read>> = {
     phase: isOneOf('reading', 'recording', 'ready', 'failed'),
     testFiles: hasFields({ done: isCount, all: isCount }),
     problem: orAbsent(isText),
+    refusedAddresses: orAbsent(isListOf(isText)),
   }),
   scenarios: hasFields({
     version: isVersion,

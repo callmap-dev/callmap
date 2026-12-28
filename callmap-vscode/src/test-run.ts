@@ -33,6 +33,8 @@ export interface RunState {
   readonly phase: RunPhase;
   readonly testFiles: StateMessage['testFiles'];
   readonly problem?: string;
+  /** The addresses that the user can allow, when the guard stopped the tests. */
+  readonly refusedAddresses: readonly string[];
   readonly scenarios: readonly ScenarioResult[];
   /** The test files that did not run to their end on the new code. */
   readonly stoppedFiles: number;
@@ -96,6 +98,7 @@ export const testRunOf = ({
   let problem: string | undefined;
   let comparing = 0;
   let stoppedFiles = 0;
+  let refusedAddresses: readonly string[] = [];
   let finish = (): void => undefined;
   const finished = new Promise<void>((resolve) => {
     finish = resolve;
@@ -182,6 +185,7 @@ export const testRunOf = ({
     switch (message.kind) {
       case 'state':
         testFiles = message.testFiles;
+        refusedAddresses = message.refusedAddresses ?? [];
         if (message.phase === 'failed') return;
         phase = message.phase;
         break;
@@ -222,6 +226,7 @@ export const testRunOf = ({
       ...(problem === undefined ? {} : { problem }),
       scenarios: [...results.values()],
       stoppedFiles,
+      refusedAddresses,
       notes,
     }),
     plainStepsOf: (result) => {
